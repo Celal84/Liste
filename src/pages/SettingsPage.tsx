@@ -57,11 +57,9 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
 function ResetHistory() {
   const reset = useResetHistory();
   const [open, setOpen] = useState(false);
-  const [confirm, setConfirm] = useState('');
   const [done, setDone] = useState<string | null>(null);
   const close = () => {
     setOpen(false);
-    setConfirm('');
     reset.reset();
   };
   return (
@@ -87,10 +85,10 @@ function ResetHistory() {
               </Button>
               <Button
                 variant="danger"
-                disabled={reset.isPending || confirm.trim().toLocaleUpperCase('tr-TR') !== 'SIFIRLA'}
+                disabled={reset.isPending}
                 onClick={() =>
                   reset.mutate(
-                    { confirm },
+                    { confirm: 'SIFIRLA' },
                     {
                       onSuccess: (r) => {
                         setDone(`Geçmiş sıfırlandı: ${r.duties} görev ve ${r.leaves} eski izin kaydı temizlendi.`);
@@ -100,15 +98,12 @@ function ResetHistory() {
                   )
                 }
               >
-                {reset.isPending ? 'Sıfırlanıyor…' : 'Kalıcı Olarak Sıfırla'}
+                {reset.isPending ? 'Sıfırlanıyor…' : 'Evet, Sıfırla'}
               </Button>
             </>
           }
         >
-          <p className="text-sm text-slate-600">Bu işlem tüm görev geçmişini ve istatistikleri temizler. Şoförler, sıra ve kullanıcılar etkilenmez.</p>
-          <Field label="Onaylamak için SIFIRLA yazın">
-            <input className="input" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" autoFocus />
-          </Field>
+          <p className="text-sm text-slate-600">Bu işlem tüm görev geçmişini ve istatistikleri temizler. Şoförler, sıra ve kullanıcılar etkilenmez. Geri alınamaz, emin misiniz?</p>
           <ErrorBox error={reset.error} />
         </Modal>
       )}
