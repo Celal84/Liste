@@ -1,7 +1,7 @@
 {
   "surum": 1,
-  "veriSurumu": "13b2488b6fe5532783d48a984da0f53837ad28f8",
-  "guncellendi": "2026-12-16T19:10:54.917Z",
+  "veriSurumu": "ba6e62f9fcf55c15c75b11d909577c2d675754f2",
+  "guncellendi": "2026-12-16T19:24:25.787Z",
   "siradakiId": 2,
   "soforler": [
     {
@@ -20,7 +20,13 @@
       "sira": 3
     }
   ],
-  "izinler": [],
+  "izinler": [
+    {
+      "soforId": 1,
+      "baslangic": "2026-12-16",
+      "bitis": "2026-12-16"
+    }
+  ],
   "sonGorevler": [
     {
       "ad": "Kadir CEFAKAR",
