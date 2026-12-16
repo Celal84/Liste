@@ -1,14 +1,9 @@
 {
   "surum": 1,
-  "veriSurumu": "ba6e62f9fcf55c15c75b11d909577c2d675754f2",
-  "guncellendi": "2026-12-16T19:24:25.787Z",
+  "veriSurumu": "120076d929e443b391cee56ab6e89e806af558d5",
+  "guncellendi": "2026-12-16T19:25:24.197Z",
   "siradakiId": 2,
   "soforler": [
-    {
-      "id": 1,
-      "ad": "Kadir CEFAKAR",
-      "sira": 1
-    },
     {
       "id": 2,
       "ad": "Talat ATAY",
@@ -20,13 +15,7 @@
       "sira": 3
     }
   ],
-  "izinler": [
-    {
-      "soforId": 1,
-      "baslangic": "2026-12-16",
-      "bitis": "2026-12-16"
-    }
-  ],
+  "izinler": [],
   "sonGorevler": [
     {
       "ad": "Kadir CEFAKAR",
