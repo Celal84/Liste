@@ -10,8 +10,7 @@ const TABS = [
   { to: '/', label: 'Ana Ekran' },
   { to: '/soforler', label: 'Şoförler' },
   { to: '/izinler', label: 'İzinler' },
-  { to: '/gecmis', label: 'Geçmiş' },
-  { to: '/raporlar', label: 'Raporlar' },
+  { to: '/gecmis', label: 'Geçmiş ve Rapor' },
   { to: '/ayarlar', label: 'Ayarlar' },
 ];
 

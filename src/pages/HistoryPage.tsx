@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { DutyTable } from '../components/DutyTable';
 import { Filters, type FilterValue } from '../components/Filters';
+import { ReportsPage } from './ReportsPage';
 import { Button, Card, Empty, ErrorBox, Field, Loading, Modal, PageHeader, Pager, Table } from '../components/ui';
 import { useIsAdmin } from '../data/session';
 import { AUDIT_LABEL } from '../domain/labels';
@@ -13,17 +14,18 @@ const PAGE = 25;
 
 export function HistoryPage() {
   const isAdmin = useIsAdmin();
-  const [tab, setTab] = useState<'duties' | 'audit'>('duties');
+  const [tab, setTab] = useState<'duties' | 'report' | 'audit'>(() => (location.hash.includes('rapor') ? 'report' : 'duties'));
 
   return (
     <div>
       <PageHeader title="Geçmiş" description="Görev kayıtları silinemez; yanlış kayıt yalnızca iptal olarak işaretlenir." />
-      {isAdmin && (
+      {(
         <div className="mb-3 inline-flex rounded-lg border border-slate-200 bg-white p-1 text-sm">
           {(
             [
               ['duties', 'Görevler'],
-              ['audit', 'İşlem Kayıtları'],
+              ['report', 'Rapor'],
+              ...(isAdmin ? ([['audit', 'İşlem Kayıtları']] as const) : []),
             ] as const
           ).map(([key, label]) => (
             <button
@@ -37,7 +39,7 @@ export function HistoryPage() {
           ))}
         </div>
       )}
-      {tab === 'duties' || !isAdmin ? <DutiesTab isAdmin={isAdmin} /> : <AuditTab />}
+      {tab === 'report' ? <ReportsPage embedded /> : tab === 'audit' && isAdmin ? <AuditTab /> : <DutiesTab isAdmin={isAdmin} />}
     </div>
   );
 }

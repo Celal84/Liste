@@ -132,6 +132,7 @@ function AssignModal({ current, onClose, onDone }: { current: QueueItem; onClose
   const assign = useAssignDuty();
   const [note, setNote] = useState('');
   const [by, setBy] = useState('');
+  const [showBy, setShowBy] = useState(false);
 
   const submit = () =>
     assign.mutate(
@@ -160,9 +161,15 @@ function AssignModal({ current, onClose, onDone }: { current: QueueItem; onClose
       <Field label="Not (isteğe bağlı)">
         <textarea className="input" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Örn. Havalimanı transferi" />
       </Field>
-      <Field label="Görevi veren (isteğe bağlı)" hint={`Boş bırakılırsa kaydı giren kişi görünür: ${me?.fullName ?? ''}`}>
-        <input className="input" maxLength={100} value={by} onChange={(e) => setBy(e.target.value)} />
-      </Field>
+      {showBy ? (
+        <Field label="Görevi veren" hint={`Boş bırakılırsa kaydı giren kişi görünür: ${me?.fullName ?? ''}`}>
+          <input className="input" maxLength={100} value={by} onChange={(e) => setBy(e.target.value)} autoFocus />
+        </Field>
+      ) : (
+        <button type="button" className="text-sm text-slate-500 underline-offset-2 hover:underline" onClick={() => setShowBy(true)}>
+          Görevi başkası verdiyse adını ekle
+        </button>
+      )}
       <ErrorBox error={assign.error} />
     </Modal>
   );
