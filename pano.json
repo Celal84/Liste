@@ -1,8 +1,8 @@
 {
   "surum": 1,
-  "veriSurumu": "ad551cfee4a32c25d7ca2b3afae58e750ff33c33",
-  "guncellendi": "2026-12-16T19:47:29.573Z",
-  "siradakiId": 1,
+  "veriSurumu": "4cf3d344657ea15c8d86a43cfd36431c9c5bf7b8",
+  "guncellendi": "2026-12-16T19:58:28.644Z",
+  "siradakiId": 2,
   "soforler": [
     {
       "id": 1,
@@ -22,6 +22,10 @@
   ],
   "izinler": [],
   "sonGorevler": [
+    {
+      "ad": "Kadir CEFAKAR",
+      "zaman": "2026-12-16T19:58:24.934Z"
+    },
     {
       "ad": "Nuh TAŞLIGİL",
       "zaman": "2026-12-16T19:47:26.036Z"
