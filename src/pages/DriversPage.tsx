@@ -7,10 +7,9 @@ import { useCreateDriver, useDrivers, useReorderDrivers, useUpdateDriver, type D
 export function DriversPage() {
   const isAdmin = useIsAdmin();
   const drivers = useDrivers();
-  const update = useUpdateDriver();
   const [editing, setEditing] = useState<Driver | 'new' | null>(null);
-  const [toggling, setToggling] = useState<Driver | null>(null);
-  // Kaydedilmemiş sıralama taslağı (şoför id'leri). null: değişiklik yok.
+  // Sıralama modu: ↑↓ düğmeleri yalnızca bu modda görünür. draft: kaydedilmemiş sıra.
+  const [ordering, setOrdering] = useState(false);
   const [draft, setDraft] = useState<number[] | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
 
@@ -27,23 +26,39 @@ export function DriversPage() {
     [ids[index], ids[target]] = [ids[target]!, ids[index]!];
     setDraft(ids);
   };
+  const stopOrdering = () => {
+    setOrdering(false);
+    setDraft(null);
+  };
 
   return (
     <div>
       <PageHeader
         title="Şoförler"
-        description="Şoförler silinmez; pasifleştirilen şoför sıradan çıkar, kayıtları korunur."
-        actions={isAdmin && <Button onClick={() => setEditing('new')}>Şoför Ekle</Button>}
+        description="Şoförler silinmez; pasif şoför sıradan çıkar, kayıtları korunur."
+        actions={
+          isAdmin &&
+          !ordering && (
+            <>
+              {list.length > 1 && (
+                <Button variant="secondary" onClick={() => setOrdering(true)}>
+                  Sırayı Düzenle
+                </Button>
+              )}
+              <Button onClick={() => setEditing('new')}>Şoför Ekle</Button>
+            </>
+          )
+        }
       />
 
-      {draft && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
-          <span>Sıralama değişti ama henüz kaydedilmedi.</span>
+      {ordering && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand-100 bg-brand-50 px-4 py-2.5 text-sm text-brand-900">
+          <span>Okları kullanarak sırayı değiştirin, ardından kaydedin.</span>
           <span className="flex gap-2">
-            <Button variant="secondary" size="sm" onClick={() => setDraft(null)}>
-              Geri Al
+            <Button variant="secondary" size="sm" onClick={stopOrdering}>
+              Vazgeç
             </Button>
-            <Button size="sm" onClick={() => setSavingOrder(true)}>
+            <Button size="sm" disabled={!draft} onClick={() => setSavingOrder(true)}>
               Sıralamayı Kaydet
             </Button>
           </span>
@@ -55,74 +70,39 @@ export function DriversPage() {
           <Empty>Henüz şoför eklenmemiş.</Empty>
         ) : (
           <ul className="divide-y divide-slate-100">
-            {list.map((d, i) => (
-              <li key={d.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-600">{i + 1}</span>
-                <div className="min-w-0 flex-1">
-                  <div className={`truncate font-medium ${d.active ? 'text-slate-900' : 'text-slate-400'}`}>{d.fullName}</div>
-                  <div className="text-xs text-slate-500">
-                    {[d.code && `Sicil: ${d.code}`, d.phone && `Tel: ${d.phone}`].filter(Boolean).join(' · ') || '—'}
+            {list.map((d, i) => {
+              const details = [d.code && `Sicil: ${d.code}`, d.phone && `Tel: ${d.phone}`].filter(Boolean).join(' · ');
+              return (
+                <li key={d.id} className="flex items-center gap-3 px-4 py-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-600">{i + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className={`truncate font-medium ${d.active ? 'text-slate-900' : 'text-slate-400'}`}>{d.fullName}</div>
+                    {details && <div className="text-xs text-slate-500">{details}</div>}
                   </div>
-                </div>
-                <Badge tone={d.active ? 'green' : 'slate'}>{d.active ? 'Aktif' : 'Pasif'}</Badge>
-                {isAdmin && (
-                  <div className="flex w-full items-center justify-end gap-1.5 sm:w-auto">
-                    <Button variant="secondary" size="sm" aria-label={`${d.fullName} yukarı`} disabled={i === 0} onClick={() => move(i, -1)}>
-                      ↑
-                    </Button>
-                    <Button variant="secondary" size="sm" aria-label={`${d.fullName} aşağı`} disabled={i === list.length - 1} onClick={() => move(i, 1)}>
-                      ↓
-                    </Button>
-                    <Button variant="secondary" size="sm" onClick={() => setEditing(d)}>
-                      Düzenle
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => setToggling(d)}>
-                      {d.active ? 'Pasifleştir' : 'Aktifleştir'}
-                    </Button>
-                  </div>
-                )}
-              </li>
-            ))}
+                  {!d.active && <Badge tone="slate">Pasif</Badge>}
+                  {isAdmin &&
+                    (ordering ? (
+                      <span className="flex gap-1.5">
+                        <Button variant="secondary" size="sm" aria-label={`${d.fullName} yukarı`} disabled={i === 0} onClick={() => move(i, -1)}>
+                          ↑
+                        </Button>
+                        <Button variant="secondary" size="sm" aria-label={`${d.fullName} aşağı`} disabled={i === list.length - 1} onClick={() => move(i, 1)}>
+                          ↓
+                        </Button>
+                      </span>
+                    ) : (
+                      <Button variant="secondary" size="sm" onClick={() => setEditing(d)}>
+                        Düzenle
+                      </Button>
+                    ))}
+                </li>
+              );
+            })}
           </ul>
         )}
       </Card>
 
       {editing && <DriverModal driver={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
-
-      {toggling && (
-        <Modal
-          title={toggling.active ? 'Şoförü Pasifleştir' : 'Şoförü Aktifleştir'}
-          onClose={() => setToggling(null)}
-          footer={
-            <>
-              <Button variant="secondary" onClick={() => setToggling(null)}>
-                Vazgeç
-              </Button>
-              <Button
-                variant={toggling.active ? 'danger' : 'primary'}
-                disabled={update.isPending}
-                onClick={() => update.mutate({ id: toggling.id, active: !toggling.active }, { onSuccess: () => setToggling(null) })}
-              >
-                {toggling.active ? 'Pasifleştir' : 'Aktifleştir'}
-              </Button>
-            </>
-          }
-        >
-          <p className="text-sm text-slate-600">
-            {toggling.active ? (
-              <>
-                <strong className="text-slate-900">{toggling.fullName}</strong> sıradan çıkarılacak. Geçmiş kayıtları silinmez; dilediğiniz zaman yeniden
-                aktifleştirebilirsiniz.
-              </>
-            ) : (
-              <>
-                <strong className="text-slate-900">{toggling.fullName}</strong> sıradaki eski konumuna geri dönecek.
-              </>
-            )}
-          </p>
-          <ErrorBox error={update.error} />
-        </Modal>
-      )}
 
       {savingOrder && draft && (
         <ReorderModal
@@ -130,7 +110,7 @@ export function DriversPage() {
           onClose={() => setSavingOrder(false)}
           onDone={() => {
             setSavingOrder(false);
-            setDraft(null);
+            stopOrdering();
           }}
         />
       )}
@@ -145,8 +125,9 @@ function DriverModal({ driver, onClose }: { driver: Driver | null; onClose: () =
   const mutation = driver ? update : create;
   const set = (k: keyof DriverInput) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
+  const [active, setActive] = useState(driver?.active ?? true);
   const submit = () => {
-    if (driver) update.mutate({ id: driver.id, ...form }, { onSuccess: onClose });
+    if (driver) update.mutate({ id: driver.id, ...form, ...(active !== driver.active ? { active } : {}) }, { onSuccess: onClose });
     else create.mutate(form, { onSuccess: onClose });
   };
 
@@ -175,6 +156,17 @@ function DriverModal({ driver, onClose }: { driver: Driver | null; onClose: () =
       <Field label="Telefon (isteğe bağlı)">
         <input className="input" value={form.phone} onChange={set('phone')} maxLength={30} inputMode="tel" />
       </Field>
+      {driver && (
+        <label className="flex items-start gap-3 rounded-lg border border-slate-200 px-3 py-2.5">
+          <input type="checkbox" className="mt-0.5 h-4 w-4" checked={active} onChange={(e) => setActive(e.target.checked)} />
+          <span className="text-sm">
+            <span className="font-medium text-slate-900">Sırada (aktif)</span>
+            <span className="block text-xs text-slate-500">
+              İşareti kaldırırsanız şoför sıradan çıkar; geçmiş kayıtları korunur ve sonra eski yerine geri alınabilir.
+            </span>
+          </span>
+        </label>
+      )}
       <ErrorBox error={mutation.error} />
     </Modal>
   );

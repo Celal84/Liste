@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Badge, Button, Card, ErrorBox, Field, Loading, Modal, PageHeader } from '../components/ui';
 import { config } from '../config';
 import { LIMITS, PASSWORD_MIN, type UserInfo } from '../data/auth';
@@ -15,11 +15,65 @@ export function SettingsPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Ayarlar" />
-      {isAdmin ? <PasswordCard /> : <ViewerPasswordNote />}
+      <PanoCard />
       {isAdmin && <UsersCard />}
-      {isAdmin && <TokensCard />}
-      <ConnectionCard />
+      {isAdmin ? (
+        <Section title="Şifremi değiştir">
+          <PasswordCard />
+        </Section>
+      ) : (
+        <ViewerPasswordNote />
+      )}
+      <Section title="Gelişmiş" subtitle="GitHub anahtarları ve bağlantı durumu">
+        <div className="space-y-4">
+          {isAdmin && <TokensCard />}
+          <ConnectionCard />
+        </div>
+      </Section>
     </div>
+  );
+}
+
+function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+  return (
+    <details className="group rounded-xl border border-slate-200 bg-white shadow-sm">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
+        <span>
+          <span className="text-sm font-semibold text-slate-900">{title}</span>
+          {subtitle && <span className="ml-2 text-sm text-slate-500">{subtitle}</span>}
+        </span>
+        <span aria-hidden className="text-slate-400 transition group-open:rotate-90">›</span>
+      </summary>
+      <div className="border-t border-slate-200 p-4">{children}</div>
+    </details>
+  );
+}
+
+function PanoCard() {
+  const url = `${location.origin}${location.pathname}#/pano`;
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* pano erişimi yoksa adres zaten görünür */
+    }
+  };
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div className="min-w-0">
+        <h2 className="text-sm font-semibold text-slate-900">Şoför sıra panosu</h2>
+        <p className="text-sm text-slate-500">Şoförler bu adresten giriş yapmadan sırayı görür.</p>
+        <a href={url} target="_blank" rel="noreferrer" className="mt-1 block truncate text-sm text-brand-700 hover:underline">
+          {url}
+        </a>
+      </div>
+      <Button variant="secondary" onClick={copy}>
+        {copied ? 'Kopyalandı ✓' : 'Bağlantıyı Kopyala'}
+      </Button>
+    </Card>
   );
 }
 
@@ -54,9 +108,8 @@ function PasswordCard() {
   }
 
   return (
-    <Card>
-      <h2 className="border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900">Şifre Değiştir</h2>
-      <form onSubmit={submit} className="grid gap-3 p-4 sm:grid-cols-3">
+    <>
+      <form onSubmit={submit} className="grid gap-3 sm:grid-cols-3">
         <Field label="Mevcut şifre">
           <input className="input" type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrent(e.target.value)} required />
         </Field>
@@ -75,7 +128,7 @@ function PasswordCard() {
           </Button>
         </div>
       </form>
-    </Card>
+    </>
   );
 }
 

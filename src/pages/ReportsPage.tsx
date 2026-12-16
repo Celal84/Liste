@@ -8,7 +8,7 @@ import { fetchBase64, saveBlob } from '../lib/download';
 import { addDays, formatDateTime } from '../lib/time';
 import { reportToCsv } from '../reports/csv';
 
-export function ReportsPage() {
+export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
   const today = useToday();
   const [filter, setFilter] = useState<FilterValue>({ from: addDays(today, -29), to: today });
   const valid = filter.from !== '' && filter.to !== '' && filter.from <= filter.to;
@@ -51,7 +51,7 @@ export function ReportsPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Raporlar"
+        title={embedded ? '' : 'Raporlar'}
         actions={
           <>
             <Button variant="secondary" disabled={!report || downloading !== null} onClick={() => download('csv')}>

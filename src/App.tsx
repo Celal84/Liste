@@ -9,7 +9,6 @@ import { HomePage } from './pages/HomePage';
 import { LeavesPage } from './pages/LeavesPage';
 import { LoginPage } from './pages/LoginPage';
 import { PanoPage } from './pages/PanoPage';
-import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 export function App() {
@@ -39,7 +38,7 @@ export function App() {
         <Route path="soforler" element={<DriversPage />} />
         <Route path="izinler" element={<LeavesPage />} />
         <Route path="gecmis" element={<HistoryPage />} />
-        <Route path="raporlar" element={<ReportsPage />} />
+        <Route path="raporlar" element={<Navigate to="/gecmis?rapor" replace />} />
         <Route path="ayarlar" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

@@ -160,7 +160,8 @@ try {
   check('görev iptal edildi (silinmedi, "İptal" olarak işaretli)');
 
   // 9) Raporlar: CSV ve PDF indirme
-  await admin.getByRole('link', { name: 'Raporlar' }).click();
+  await admin.getByRole('link', { name: 'Geçmiş ve Rapor' }).click();
+  await admin.getByRole('button', { name: 'Rapor', exact: true }).click();
   const [csv] = await Promise.all([admin.waitForEvent('download'), admin.getByRole('button', { name: /CSV/ }).click()]);
   await csv.saveAs(`${OUT}/rapor.csv`);
   const csvText = readFileSync(`${OUT}/rapor.csv`, 'utf8');
