@@ -1,19 +1,11 @@
-import type { ReactNode } from "react";
-import { DUTY_STATUS_LABEL } from "../domain/labels";
-import type { Driver, Duty } from "../domain/model";
-import { assignedByLabel } from "../domain/views";
-import { formatDateTime } from "../lib/time";
-import { Badge, Table } from "./ui";
+import type { ReactNode } from 'react';
+import { DUTY_STATUS_LABEL } from '../domain/labels';
+import type { Driver, Duty } from '../domain/model';
+import { assignedByLabel } from '../domain/views';
+import { formatDateTime } from '../lib/time';
+import { Badge, Table } from './ui';
 
-export function DutyTable({
-  duties,
-  drivers,
-  action,
-}: {
-  duties: Duty[];
-  drivers: Map<number, Driver>;
-  action?: (d: Duty) => ReactNode;
-}) {
+export function DutyTable({ duties, drivers, action }: { duties: Duty[]; drivers: Map<number, Driver>; action?: (d: Duty) => ReactNode }) {
   return (
     <Table>
       <thead className="bg-slate-50">
@@ -30,33 +22,18 @@ export function DutyTable({
         {duties.map((d) => {
           const driver = drivers.get(d.driverId);
           return (
-            <tr
-              key={d.id}
-              className={d.status === "CANCELLED" ? "bg-red-50/40" : ""}
-            >
-              <td className="td whitespace-nowrap">
-                {formatDateTime(d.assignedAt)}
-              </td>
+            <tr key={d.id} className={d.status === 'CANCELLED' ? 'bg-red-50/40' : ''}>
+              <td className="td whitespace-nowrap">{formatDateTime(d.assignedAt)}</td>
               <td className="td whitespace-nowrap font-medium text-slate-900">
                 {driver?.fullName ?? d.driverName}
               </td>
               <td className="td">
-                <Badge
-                  tone={
-                    d.status === "CANCELLED"
-                      ? "red"
-                      : d.status === "ACTIVE"
-                        ? "blue"
-                        : "green"
-                  }
-                >
-                  {DUTY_STATUS_LABEL[d.status]}
-                </Badge>
+                <Badge tone={d.status === 'CANCELLED' ? 'red' : d.status === 'ACTIVE' ? 'blue' : 'green'}>{DUTY_STATUS_LABEL[d.status]}</Badge>
               </td>
               <td className="td whitespace-nowrap">{assignedByLabel(d)}</td>
               <td className="td max-w-64">
-                {d.status !== "CANCELLED" && "—"}
-                {d.status === "CANCELLED" && (
+                {d.status !== 'CANCELLED' && '—'}
+                {d.status === 'CANCELLED' && (
                   <div className="text-xs text-red-700">
                     İptal: {d.cancelledReason}
                     {d.cancelledBy && ` — ${d.cancelledBy.fullName}`}

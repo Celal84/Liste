@@ -12,33 +12,23 @@ export interface RingDriver {
   active: boolean;
 }
 
-export type DriverStatus = "ELIGIBLE" | "ON_DUTY" | "ON_LEAVE" | "PASSIVE";
+export type DriverStatus = 'ELIGIBLE' | 'ON_DUTY' | 'ON_LEAVE' | 'PASSIVE';
 
 export function sortRing<T extends RingDriver>(drivers: readonly T[]): T[] {
-  return [...drivers].sort(
-    (a, b) => a.orderIndex - b.orderIndex || a.id - b.id,
-  );
+  return [...drivers].sort((a, b) => a.orderIndex - b.orderIndex || a.id - b.id);
 }
 
-export function driverStatus(
-  driver: RingDriver,
-  onLeaveIds: ReadonlySet<number>,
-  onDutyIds: ReadonlySet<number> = new Set(),
-): DriverStatus {
-  if (!driver.active) return "PASSIVE";
-  if (onDutyIds.has(driver.id)) return "ON_DUTY";
-  if (onLeaveIds.has(driver.id)) return "ON_LEAVE";
-  return "ELIGIBLE";
+export function driverStatus(driver: RingDriver, onLeaveIds: ReadonlySet<number>, onDutyIds: ReadonlySet<number> = new Set()): DriverStatus {
+  if (!driver.active) return 'PASSIVE';
+  if (onDutyIds.has(driver.id)) return 'ON_DUTY';
+  if (onLeaveIds.has(driver.id)) return 'ON_LEAVE';
+  return 'ELIGIBLE';
 }
 
 /** Halkayı, işaretçinin gösterdiği şoförden başlayacak şekilde döndürür. */
-export function ringFrom<T extends RingDriver>(
-  drivers: readonly T[],
-  pointerId: number | null,
-): T[] {
+export function ringFrom<T extends RingDriver>(drivers: readonly T[], pointerId: number | null): T[] {
   const ring = sortRing(drivers);
-  const idx =
-    pointerId === null ? -1 : ring.findIndex((d) => d.id === pointerId);
+  const idx = pointerId === null ? -1 : ring.findIndex((d) => d.id === pointerId);
   const start = idx < 0 ? 0 : idx;
   return [...ring.slice(start), ...ring.slice(0, start)];
 }
@@ -49,18 +39,11 @@ export function findCurrent<T extends RingDriver>(
   pointerId: number | null,
   onLeaveIds: ReadonlySet<number>,
 ): T | null {
-  return (
-    ringFrom(drivers, pointerId).find(
-      (d) => driverStatus(d, onLeaveIds) === "ELIGIBLE",
-    ) ?? null
-  );
+  return ringFrom(drivers, pointerId).find((d) => driverStatus(d, onLeaveIds) === 'ELIGIBLE') ?? null;
 }
 
 /** Verilen şoförden sonra halkada gelen şoförün id'si (görev sonrası yeni işaretçi). */
-export function pointerAfter(
-  drivers: readonly RingDriver[],
-  driverId: number,
-): number | null {
+export function pointerAfter(drivers: readonly RingDriver[], driverId: number): number | null {
   const ring = sortRing(drivers);
   if (ring.length === 0) return null;
   const idx = ring.findIndex((d) => d.id === driverId);

@@ -6,11 +6,11 @@
 //
 // Her değişiklik tek bir git commit'idir; dosyalar asla silinmez.
 
-export type Role = "ADMIN" | "VIEWER";
-export type LeaveType = "LEAVE" | "SICK";
+export type Role = 'ADMIN' | 'VIEWER';
+export type LeaveType = 'LEAVE' | 'SICK';
 /** ACTIVE: şoför görevde (dönüşü bekleniyor). Eski kayıtlar doğrudan COMPLETED'dır. */
-export type DutyStatus = "ACTIVE" | "COMPLETED" | "CANCELLED";
-export type DriverStatus = "ELIGIBLE" | "ON_DUTY" | "ON_LEAVE" | "PASSIVE";
+export type DutyStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
+export type DriverStatus = 'ELIGIBLE' | 'ON_DUTY' | 'ON_LEAVE' | 'PASSIVE';
 
 /** İşlemi yapan kullanıcının o anki kimliği (kayıtlara kopya olarak yazılır). */
 export interface Actor {
@@ -37,7 +37,7 @@ export interface Leave {
   startDate: string; // YYYY-AA-GG, dahil
   endDate: string; // YYYY-AA-GG, dahil
   note: string | null;
-  status: "ACTIVE" | "CANCELLED";
+  status: 'ACTIVE' | 'CANCELLED';
   createdBy: Actor;
   createdAt: string;
   cancelledBy: Actor | null;
@@ -92,7 +92,7 @@ export interface AuditFile {
   entries: AuditEntry[];
 }
 
-export const STATE_PATH = "durum.json";
+export const STATE_PATH = 'durum.json';
 export const dutyPath = (year: string) => `gorevler/${year}.json`;
 export const auditPath = (month: string) => `islemler/${month}.json`;
 
@@ -113,6 +113,6 @@ export class DomainError extends Error {
     message: string,
   ) {
     super(message);
-    this.name = "DomainError";
+    this.name = 'DomainError';
   }
 }
