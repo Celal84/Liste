@@ -3,23 +3,18 @@
 //  - Takvim günleri (izin başlangıç/bitiş, rapor aralığı) Europe/Istanbul gününe göre
 //    'YYYY-AA-GG' metni olarak tutulur.
 //  - Türkiye 2016'dan beri kalıcı olarak UTC+03:00'tedir.
-export const TIME_ZONE = "Europe/Istanbul";
-const OFFSET = "+03:00";
+export const TIME_ZONE = 'Europe/Istanbul';
+const OFFSET = '+03:00';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-const dateFmt = new Intl.DateTimeFormat("en-CA", {
+const dateFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
+const dateTimeFmt = new Intl.DateTimeFormat('tr-TR', {
   timeZone: TIME_ZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-const dateTimeFmt = new Intl.DateTimeFormat("tr-TR", {
-  timeZone: TIME_ZONE,
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
   hour12: false,
 });
 
@@ -54,21 +49,19 @@ export function inclusiveDays(start: string, end: string): number {
 
 /** GG.AA.YYYY SS:dd (İstanbul saati). */
 export function formatDateTime(at: string | Date): string {
-  return dateTimeFmt
-    .format(typeof at === "string" ? new Date(at) : at)
-    .replace(",", "");
+  return dateTimeFmt.format(typeof at === 'string' ? new Date(at) : at).replace(',', '');
 }
 
 /** YYYY-AA-GG -> GG.AA.YYYY */
 export function formatDate(date: string): string {
-  const [y, m, d] = date.split("-");
+  const [y, m, d] = date.split('-');
   return `${d}.${m}.${y}`;
 }
 
 /** Bir anın İstanbul'a göre yılı ve ayı: görev/işlem dosyalarının bölümlenmesi için. */
 export function istanbulYear(at: Date | string): string {
-  return istanbulDate(typeof at === "string" ? new Date(at) : at).slice(0, 4);
+  return istanbulDate(typeof at === 'string' ? new Date(at) : at).slice(0, 4);
 }
 export function istanbulMonth(at: Date | string): string {
-  return istanbulDate(typeof at === "string" ? new Date(at) : at).slice(0, 7);
+  return istanbulDate(typeof at === 'string' ? new Date(at) : at).slice(0, 7);
 }

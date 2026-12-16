@@ -70,8 +70,7 @@ export function Layout() {
   useLiveSync();
   // Tek seferlik ağ hıçkırıklarında uyarı bandı açılıp kapanıp sayfayı oynatmasın:
   // genel bağlantı uyarısı ancak 30 sn'den uzun süren sorunda görünür.
-  const staleError =
-    error != null && (lastSync === null || Date.now() - lastSync > 30_000);
+  const staleError = error != null && (lastSync === null || Date.now() - lastSync > 30_000);
 
   const tokenProblem =
     error instanceof GitHubError &&
@@ -105,7 +104,10 @@ export function Layout() {
             </button>
           </div>
         </div>
-        <nav className="mx-auto max-w-5xl px-2" aria-label="Sekmeler">
+        <nav
+          className="mx-auto max-w-5xl px-2"
+          aria-label="Sekmeler"
+        >
           <ul className="grid grid-cols-5 gap-1 sm:flex">
             {TABS.map((t) => (
               <li key={t.to}>

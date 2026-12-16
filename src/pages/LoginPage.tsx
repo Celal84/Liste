@@ -1,29 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent, type ReactNode } from "react";
-import { Button, ErrorBox, Field, Loading } from "../components/ui";
-import { config } from "../config";
-import {
-  createAuthFile,
-  fetchPublishedAuth,
-  unlock,
-  type AuthFile,
-} from "../data/auth";
-import { initializeData } from "../data/service";
-import {
-  checkTokens,
-  refreshHead,
-  storeFor,
-  useSession,
-} from "../data/session";
-import { DomainError } from "../domain/model";
+import { useQuery } from '@tanstack/react-query';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Button, ErrorBox, Field, Loading } from '../components/ui';
+import { config } from '../config';
+import { createAuthFile, fetchPublishedAuth, unlock, type AuthFile } from '../data/auth';
+import { initializeData } from '../data/service';
+import { checkTokens, refreshHead, storeFor, useSession } from '../data/session';
+import { DomainError } from '../domain/model';
 
 export function LoginPage() {
-  const auth = useQuery({
-    queryKey: ["published-auth"],
-    queryFn: () => fetchPublishedAuth(),
-    staleTime: 0,
-    refetchOnMount: "always",
-  });
+  const auth = useQuery({ queryKey: ['published-auth'], queryFn: () => fetchPublishedAuth(), staleTime: 0, refetchOnMount: 'always' });
 
   return (
     <div className="flex min-h-full items-center justify-center bg-brand-900 px-4 py-10">
@@ -48,13 +33,7 @@ export function LoginPage() {
 }
 
 function Shell({ children, wide }: { children: ReactNode; wide?: boolean }) {
-  return (
-    <div
-      className={`w-full space-y-4 rounded-2xl bg-white p-6 shadow-xl ${wide ? "max-w-xl" : "max-w-sm"}`}
-    >
-      {children}
-    </div>
-  );
+  return <div className={`w-full space-y-4 rounded-2xl bg-white p-6 shadow-xl ${wide ? 'max-w-xl' : 'max-w-sm'}`}>{children}</div>;
 }
 
 function Title({ subtitle }: { subtitle: string }) {
@@ -68,8 +47,8 @@ function Title({ subtitle }: { subtitle: string }) {
 
 function LoginForm({ auth }: { auth: AuthFile }) {
   const { login, notice } = useSession();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
@@ -91,41 +70,22 @@ function LoginForm({ auth }: { auth: AuthFile }) {
     <form onSubmit={submit}>
       <Shell>
         <Title subtitle="Devam etmek için giriş yapın" />
-        {notice && (
-          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            {notice}
-          </p>
-        )}
+        {notice && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{notice}</p>}
         <Field label="Kullanıcı adı">
-          <input
-            className="input"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            autoComplete="username"
-            autoCapitalize="none"
-            autoFocus
-            required
-          />
+          <input className="input" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" autoFocus required />
         </Field>
         <Field label="Şifre">
-          <input
-            className="input"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            required
-          />
+          <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
         </Field>
         <ErrorBox error={error} />
         <Button type="submit" className="w-full" disabled={busy}>
-          {busy ? "Giriş yapılıyor…" : "Giriş Yap"}
+          {busy ? 'Giriş yapılıyor…' : 'Giriş Yap'}
         </Button>
         <p className="text-center text-sm text-slate-600">
-          Şoför misiniz?{" "}
+          Şoför misiniz?{' '}
           <a href="#/pano" className="font-medium text-brand-600 underline">
             Sıra panosunu görün
-          </a>{" "}
+          </a>{' '}
           (giriş gerekmez)
         </p>
       </Shell>
@@ -133,58 +93,46 @@ function LoginForm({ auth }: { auth: AuthFile }) {
   );
 }
 
-const TOKEN_URL = "https://github.com/settings/personal-access-tokens/new";
+const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new';
 
 function SetupForm() {
   const login = useSession((s) => s.login);
-  const [readToken, setReadToken] = useState("");
-  const [writeToken, setWriteToken] = useState("");
-  const [username, setUsername] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [password, setPassword] = useState("");
-  const [repeat, setRepeat] = useState("");
-  const [drivers, setDrivers] = useState("");
+  const [readToken, setReadToken] = useState('');
+  const [writeToken, setWriteToken] = useState('');
+  const [username, setUsername] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [password, setPassword] = useState('');
+  const [repeat, setRepeat] = useState('');
+  const [drivers, setDrivers] = useState('');
   const [step, setStep] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const mismatch = repeat !== "" && repeat !== password;
+  const mismatch = repeat !== '' && repeat !== password;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
     try {
-      if (password !== repeat)
-        throw new DomainError("MISMATCH", "Şifreler aynı değil.");
-      setStep("Erişim anahtarları denetleniyor…");
+      if (password !== repeat) throw new DomainError('MISMATCH', 'Şifreler aynı değil.');
+      setStep('Erişim anahtarları denetleniyor…');
       await checkTokens(readToken.trim(), writeToken.trim());
-      const app = storeFor(writeToken.trim(), "app");
-      const data = storeFor(writeToken.trim(), "data");
+      const app = storeFor(writeToken.trim(), 'app');
+      const data = storeFor(writeToken.trim(), 'data');
       const mainHead = await app.getHead(config.authBranch);
       if (mainHead && (await app.readJson(mainHead, config.authPath))) {
-        throw new DomainError(
-          "ALREADY_SETUP",
-          "Kurulum zaten yapılmış. Site birkaç dakika içinde güncellenince giriş ekranı açılacak.",
-        );
+        throw new DomainError('ALREADY_SETUP', 'Kurulum zaten yapılmış. Site birkaç dakika içinde güncellenince giriş ekranı açılacak.');
       }
 
-      setStep("Şifreler hazırlanıyor…");
-      const { auth, session } = await createAuthFile({
-        readToken,
-        writeToken,
-        admin: { username, fullName, password },
-      });
+      setStep('Şifreler hazırlanıyor…');
+      const { auth, session } = await createAuthFile({ readToken, writeToken, admin: { username, fullName, password } });
 
-      setStep("Kayıt dalı oluşturuluyor…");
+      setStep('Kayıt dalı oluşturuluyor…');
       if (!(await data.getHead(config.dataBranch))) {
-        await initializeData(
-          data,
-          { username: session.username, fullName: session.fullName },
-          drivers.split("\n"),
-        );
+        await initializeData(data, { username: session.username, fullName: session.fullName }, drivers.split('\n'));
       }
 
-      setStep("Kullanıcı dosyası yayınlanıyor…");
+      setStep('Kullanıcı dosyası yayınlanıyor…');
       await app.transact(config.authBranch, async (tx) => {
-        tx.setMessage("Kurulum: kullanıcı dosyası");
+        tx.setMessage('Kurulum: kullanıcı dosyası');
         tx.write(config.authPath, auth);
       });
       login(session);
@@ -202,130 +150,52 @@ function SetupForm() {
         <Title subtitle="İlk kurulum" />
         <div className="space-y-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
           <p>
-            GitHub’da iki erişim anahtarı (fine-grained token) oluşturun.
-            Kayıtlar özel{" "}
-            <strong>
-              {config.dataOwner}/{config.dataRepo}
-            </strong>{" "}
-            deposunda, kullanıcı dosyası{" "}
-            <strong>
-              {config.owner}/{config.repo}
-            </strong>{" "}
-            deposunda tutulur:{" "}
-            <a
-              className="font-medium text-brand-600 underline"
-              href={TOKEN_URL}
-              target="_blank"
-              rel="noreferrer"
-            >
+            GitHub’da iki erişim anahtarı (fine-grained token) oluşturun. Kayıtlar özel <strong>{config.dataOwner}/{config.dataRepo}</strong>{' '}
+            deposunda, kullanıcı dosyası <strong>{config.owner}/{config.repo}</strong> deposunda tutulur:{' '}
+            <a className="font-medium text-brand-600 underline" href={TOKEN_URL} target="_blank" rel="noreferrer">
               yeni anahtar oluştur
             </a>
           </p>
           <ol className="list-decimal space-y-1 pl-5">
             <li>
-              <strong>Repository access:</strong> Only select repositories →{" "}
-              <strong>{config.repo}</strong> ve{" "}
-              <strong>{config.dataRepo}</strong> (ikisi birden)
+              <strong>Repository access:</strong> Only select repositories → <strong>{config.repo}</strong> ve <strong>{config.dataRepo}</strong> (ikisi birden)
             </li>
             <li>
-              <strong>Okuma anahtarı:</strong> Permissions → Contents:{" "}
-              <strong>Read-only</strong>
+              <strong>Okuma anahtarı:</strong> Permissions → Contents: <strong>Read-only</strong>
             </li>
             <li>
-              <strong>Yazma anahtarı:</strong> Permissions → Contents:{" "}
-              <strong>Read and write</strong>
+              <strong>Yazma anahtarı:</strong> Permissions → Contents: <strong>Read and write</strong>
             </li>
           </ol>
-          <p className="text-xs text-slate-500">
-            Anahtarlar yalnızca şifrelenmiş olarak saklanır; bu ekrandan başka
-            hiçbir yere gönderilmez.
-          </p>
+          <p className="text-xs text-slate-500">Anahtarlar yalnızca şifrelenmiş olarak saklanır; bu ekrandan başka hiçbir yere gönderilmez.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Okuma anahtarı">
-            <input
-              className="input font-mono"
-              value={readToken}
-              onChange={(e) => setReadToken(e.target.value)}
-              placeholder="github_pat_…"
-              autoComplete="off"
-              required
-            />
+            <input className="input font-mono" value={readToken} onChange={(e) => setReadToken(e.target.value)} placeholder="github_pat_…" autoComplete="off" required />
           </Field>
           <Field label="Yazma anahtarı">
-            <input
-              className="input font-mono"
-              value={writeToken}
-              onChange={(e) => setWriteToken(e.target.value)}
-              placeholder="github_pat_…"
-              autoComplete="off"
-              required
-            />
+            <input className="input font-mono" value={writeToken} onChange={(e) => setWriteToken(e.target.value)} placeholder="github_pat_…" autoComplete="off" required />
           </Field>
-          <Field
-            label="Yönetici kullanıcı adı"
-            hint="Küçük harf, rakam, nokta, tire"
-          >
-            <input
-              className="input"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoCapitalize="none"
-              autoComplete="off"
-              required
-            />
+          <Field label="Yönetici kullanıcı adı" hint="Küçük harf, rakam, nokta, tire">
+            <input className="input" value={username} onChange={(e) => setUsername(e.target.value)} autoCapitalize="none" autoComplete="off" required />
           </Field>
           <Field label="Ad soyad">
-            <input
-              className="input"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-            />
+            <input className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
           </Field>
           <Field label="Şifre">
-            <input
-              className="input"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="new-password"
-              required
-            />
+            <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
           </Field>
           <Field label="Şifre (tekrar)">
-            <input
-              className="input"
-              type="password"
-              value={repeat}
-              onChange={(e) => setRepeat(e.target.value)}
-              autoComplete="new-password"
-              required
-            />
+            <input className="input" type="password" value={repeat} onChange={(e) => setRepeat(e.target.value)} autoComplete="new-password" required />
           </Field>
         </div>
-        <Field
-          label="Şoförler (isteğe bağlı)"
-          hint="Her satıra bir ad, sıra bu sırayla oluşur. Sonradan Şoförler sekmesinden de eklenebilir."
-        >
-          <textarea
-            className="input"
-            rows={3}
-            value={drivers}
-            onChange={(e) => setDrivers(e.target.value)}
-            placeholder={"Ahmet Yılmaz\nMehmet Öztürk\nAli Kaya"}
-          />
+        <Field label="Şoförler (isteğe bağlı)" hint="Her satıra bir ad, sıra bu sırayla oluşur. Sonradan Şoförler sekmesinden de eklenebilir.">
+          <textarea className="input" rows={3} value={drivers} onChange={(e) => setDrivers(e.target.value)} placeholder={'Ahmet Yılmaz\nMehmet Öztürk\nAli Kaya'} />
         </Field>
-        {mismatch && (
-          <p className="text-sm text-red-600">Şifreler aynı değil.</p>
-        )}
+        {mismatch && <p className="text-sm text-red-600">Şifreler aynı değil.</p>}
         <ErrorBox error={error} />
-        <Button
-          type="submit"
-          className="w-full"
-          disabled={step !== null || mismatch}
-        >
-          {step ?? "Kurulumu Tamamla"}
+        <Button type="submit" className="w-full" disabled={step !== null || mismatch}>
+          {step ?? 'Kurulumu Tamamla'}
         </Button>
       </Shell>
     </form>
