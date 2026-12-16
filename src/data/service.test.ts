@@ -291,4 +291,12 @@ describe('erişim denetimi', () => {
     });
     await expect(storeFor('gecersiz').checkAccess()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
   });
+
+  it('anahtar başka bir GitHub hesabına aitse bunu söyler', async () => {
+    const { storeFor } = fakeRepo();
+    await expect(storeFor('baska-hesap-anahtari').checkAccess()).rejects.toMatchObject({
+      code: 'NO_REPO_ACCESS',
+      message: expect.stringContaining('"baska-biri" hesabına ait'),
+    });
+  });
 });

@@ -38,6 +38,11 @@ export class GitHubClient {
     this.doFetch = opts.fetch ?? ((...args) => fetch(...args));
   }
 
+  /** Bu anahtarın ait olduğu GitHub hesabı (bulunamazsa null). */
+  tokenLogin(): Promise<string | null> {
+    return tokenOwner(this.opts);
+  }
+
   /** Depo altındaki bir yola istek atar: path örn. '/git/ref/heads/veri'. */
   async request<T>(method: Method, path: string, options: { body?: unknown; etag?: string | null } = {}): Promise<GitHubResponse<T>> {
     const headers: Record<string, string> = {
@@ -67,6 +72,22 @@ export class GitHubClient {
 
     const body = (await res.json().catch(() => null)) as { message?: string } | null;
     throw toError(res.status, body?.message ?? '', res.headers.get('X-RateLimit-Remaining'), method);
+  }
+}
+
+/** Anahtarın sahibi olan GitHub hesabının adı (bulunamazsa null). Tanı mesajları için. */
+export async function tokenOwner(opts: Pick<GitHubClientOptions, 'apiUrl' | 'token' | 'fetch'>): Promise<string | null> {
+  try {
+    const doFetch = opts.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
+    const res = await doFetch(`${opts.apiUrl}/user`, {
+      headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${opts.token}` },
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { login?: string };
+    return body.login ?? null;
+  } catch {
+    return null;
   }
 }
 

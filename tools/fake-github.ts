@@ -36,6 +36,8 @@ export class FakeGitHub {
   readonly refs = new Map<string, string>();
   /** Yanıt verilen istek sayısı (yöntem + yol kalıbı), testlerde kullanılır. */
   readonly calls: string[] = [];
+  /** Anahtar → sahibi olan hesap (GET /user). Verilmezse depo sahibi. */
+  readonly logins: Record<string, string> = {};
   /** Herkese açık depo: anahtarsız GET istekleri okunabilir. */
   public = false;
 
@@ -99,6 +101,11 @@ export class FakeGitHub {
     const fail = (status: number, message: string) => json(status, { message });
 
     const [pathname = '', query = ''] = req.url.split('?');
+    if (pathname === '/user') {
+      const token = (req.headers['authorization'] ?? '').replace(/^(Bearer|token)\s+/i, '');
+      if (!this.tokens[token]) return fail(401, 'Bad credentials');
+      return json(200, { login: this.logins[token] ?? this.owner });
+    }
     const prefix = `/repos/${this.owner}/${this.repo}`;
     if (pathname !== prefix && !pathname.startsWith(`${prefix}/`)) return fail(404, 'Not Found');
     const path = pathname.slice(prefix.length);

@@ -157,12 +157,19 @@ export class GitStore {
       await this.gh.request('GET', '');
     } catch (e) {
       if (e instanceof GitHubError && e.code === 'NOT_FOUND') {
+        const { owner, repo } = this.gh;
+        const login = await this.gh.tokenLogin();
+        const otherAccount = login !== null && login.toLowerCase() !== owner.toLowerCase();
         throw new GitHubError(
           404,
           'NO_REPO_ACCESS',
-          `Bu anahtar ${this.gh.owner}/${this.gh.repo} deposunu göremiyor. GitHub'da anahtarı düzenleyip "Repository access" bölümünde ` +
-            `"Only select repositories" seçin ve listeden ${this.gh.repo} deposunu işaretleyin (anahtar iki depoyu da kapsamalı). ` +
-            `("Public repositories" seçeneği özel depoyu kapsamaz.) "Resource owner" olarak da ${this.gh.owner} seçili olmalı.`,
+          otherAccount
+            ? `Bu anahtar GitHub'da "${login}" hesabına ait, ${owner} hesabına değil; bu yüzden ${owner}/${repo} deposunu göremiyor. ` +
+                `GitHub'dan çıkıp ${owner} hesabıyla girin ve anahtarı o hesapta oluşturun.`
+            : `Bu anahtar${login ? ` ("${login}" hesabının)` : ''} ${owner}/${repo} deposunu göremiyor. GitHub'da anahtarı düzenleyip "Repository access" bölümünde ` +
+                `"Only select repositories" seçin ve listeden ${repo} deposunu işaretleyin (anahtar iki depoyu da kapsamalı), sonra en alttaki "Update" ile kaydedin. ` +
+                `("Public repositories" seçeneği özel depoyu kapsamaz.) "Resource owner" olarak da ${owner} seçili olmalı. ` +
+                `Düzenleme işe yaramazsa eski anahtarı silip aynı ayarlarla yeni bir anahtar oluşturun.`,
         );
       }
       throw e;
