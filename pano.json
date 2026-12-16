@@ -1,8 +1,8 @@
 {
   "surum": 1,
-  "veriSurumu": "8ccb6cf4b53bcbb8b6af0f96e356afdf67338870",
-  "guncellendi": "2026-12-16T19:46:59.774Z",
-  "siradakiId": 2,
+  "veriSurumu": "680695bdaeb1f9b417d2a5b46b02f8b6e9a647b8",
+  "guncellendi": "2026-12-16T19:47:21.691Z",
+  "siradakiId": 3,
   "soforler": [
     {
       "id": 1,
@@ -22,6 +22,10 @@
   ],
   "izinler": [],
   "sonGorevler": [
+    {
+      "ad": "Talat ATAY",
+      "zaman": "2026-12-16T19:47:17.280Z"
+    },
     {
       "ad": "Kadir CEFAKAR",
       "zaman": "2026-12-16T19:10:50.609Z"
