@@ -1,8 +1,8 @@
 {
   "surum": 1,
-  "veriSurumu": "680695bdaeb1f9b417d2a5b46b02f8b6e9a647b8",
-  "guncellendi": "2026-12-16T19:47:21.691Z",
-  "siradakiId": 3,
+  "veriSurumu": "ad551cfee4a32c25d7ca2b3afae58e750ff33c33",
+  "guncellendi": "2026-12-16T19:47:29.573Z",
+  "siradakiId": 1,
   "soforler": [
     {
       "id": 1,
@@ -22,6 +22,10 @@
   ],
   "izinler": [],
   "sonGorevler": [
+    {
+      "ad": "Nuh TAŞLIGİL",
+      "zaman": "2026-12-16T19:47:26.036Z"
+    },
     {
       "ad": "Talat ATAY",
       "zaman": "2026-12-16T19:47:17.280Z"
