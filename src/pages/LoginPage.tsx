@@ -39,7 +39,7 @@ function Shell({ children, wide }: { children: ReactNode; wide?: boolean }) {
 function Title({ subtitle }: { subtitle: string }) {
   return (
     <div className="text-center">
-      <h1 className="text-xl font-semibold text-brand-800">Şoför Sıra Takip</h1>
+      <h1 className="text-xl font-semibold text-brand-800">Nöbetçi</h1>
       <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
     </div>
   );
