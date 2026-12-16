@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
-import { config } from '../config';
-import { refreshSession, type AuthFile } from '../data/auth';
-import { publishPano } from '../data/pano';
-import { readStore, useSession, useSync, writeStore } from '../data/session';
+import { useEffect } from "react";
+import { config } from "../config";
+import { refreshSession, type AuthFile } from "../data/auth";
+import { publishPano } from "../data/pano";
+import { readStore, useSession, useSync, writeStore } from "../data/session";
 
 const AUTH_CHECK_MS = 60_000;
 
@@ -32,17 +32,25 @@ export function useLiveSync(): void {
     let panoFor: string | null = null;
     async function syncPano() {
       const head = useSync.getState().head;
-      if (!head || head === panoFor || !useSession.getState().session?.writeToken) return;
+      if (
+        !head ||
+        head === panoFor ||
+        !useSession.getState().session?.writeToken
+      )
+        return;
       try {
-        await publishPano(readStore('data'), writeStore('app'), head);
+        await publishPano(readStore("data"), writeStore("app"), head);
         panoFor = head;
       } catch (e) {
-        console.warn('Pano güncellenemedi; bir sonraki yoklamada yeniden denenecek.', e);
+        console.warn(
+          "Pano güncellenemedi; bir sonraki yoklamada yeniden denenecek.",
+          e,
+        );
       }
     }
 
     async function checkAuth() {
-      const store = readStore('app');
+      const store = readStore("app");
       const poll = await store.pollHead(config.authBranch, authEtag);
       if (!poll.changed || !poll.sha) return;
       authEtag = poll.etag;
@@ -50,12 +58,15 @@ export function useLiveSync(): void {
       const { session, update, logout } = useSession.getState();
       if (!auth || !session) return;
       const next = await refreshSession(auth, session);
-      if (next === 'revoked') logout('Hesabınızda değişiklik yapıldı (şifre değişti ya da hesap kaldırıldı). Lütfen yeniden giriş yapın.');
+      if (next === "revoked")
+        logout(
+          "Hesabınızda değişiklik yapıldı (şifre değişti ya da hesap kaldırıldı). Lütfen yeniden giriş yapın.",
+        );
       else if (next !== session) update(next);
     }
 
     async function tick() {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === "visible") {
         try {
           const poll = await readStore().pollHead(config.dataBranch, dataEtag);
           if (poll.changed) {
@@ -76,17 +87,17 @@ export function useLiveSync(): void {
     }
 
     const onVisible = () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === "visible") {
         clearTimeout(timer);
         void tick();
       }
     };
-    document.addEventListener('visibilitychange', onVisible);
+    document.addEventListener("visibilitychange", onVisible);
     void tick();
     return () => {
       stopped = true;
       clearTimeout(timer);
-      document.removeEventListener('visibilitychange', onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [token]);
 }

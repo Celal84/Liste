@@ -1,4 +1,4 @@
-import { inclusiveDays } from '../lib/time';
+import { inclusiveDays } from "../lib/time";
 
 export interface DateRange {
   startDate: string; // YYYY-AA-GG, dahil
@@ -31,6 +31,7 @@ export function onLeaveDriverIds(
   today: string,
 ): Set<number> {
   const ids = new Set<number>();
-  for (const l of leaves) if (l.status === 'ACTIVE' && coversDate(l, today)) ids.add(l.driverId);
+  for (const l of leaves)
+    if (l.status === "ACTIVE" && coversDate(l, today)) ids.add(l.driverId);
   return ids;
 }

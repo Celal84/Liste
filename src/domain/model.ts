@@ -6,10 +6,11 @@
 //
 // Her değişiklik tek bir git commit'idir; dosyalar asla silinmez.
 
-export type Role = 'ADMIN' | 'VIEWER';
-export type LeaveType = 'LEAVE' | 'SICK';
-export type DutyStatus = 'COMPLETED' | 'CANCELLED';
-export type DriverStatus = 'ELIGIBLE' | 'ON_LEAVE' | 'PASSIVE';
+export type Role = "ADMIN" | "VIEWER";
+export type LeaveType = "LEAVE" | "SICK";
+/** ACTIVE: şoför görevde (dönüşü bekleniyor). Eski kayıtlar doğrudan COMPLETED'dır. */
+export type DutyStatus = "ACTIVE" | "COMPLETED" | "CANCELLED";
+export type DriverStatus = "ELIGIBLE" | "ON_DUTY" | "ON_LEAVE" | "PASSIVE";
 
 /** İşlemi yapan kullanıcının o anki kimliği (kayıtlara kopya olarak yazılır). */
 export interface Actor {
@@ -36,7 +37,7 @@ export interface Leave {
   startDate: string; // YYYY-AA-GG, dahil
   endDate: string; // YYYY-AA-GG, dahil
   note: string | null;
-  status: 'ACTIVE' | 'CANCELLED';
+  status: "ACTIVE" | "CANCELLED";
   createdBy: Actor;
   createdAt: string;
   cancelledBy: Actor | null;
@@ -46,7 +47,11 @@ export interface Leave {
 export interface State {
   schemaVersion: 1;
   drivers: Driver[];
-  rotation: { currentDriverId: number | null };
+  rotation: {
+    currentDriverId: number | null;
+    /** Görevde olan (dönüşü beklenen) şoförler; dönene kadar sırada atlanır. */
+    onDuty?: { driverId: number; dutyId: number; since: string }[];
+  };
   leaves: Leave[];
   nextId: { driver: number; leave: number; duty: number };
 }
@@ -63,6 +68,8 @@ export interface Duty {
   cancelledAt: string | null;
   cancelledBy: Actor | null;
   cancelledReason: string | null;
+  completedAt?: string | null;
+  completedBy?: Actor | null;
 }
 
 export interface DutyFile {
@@ -85,12 +92,18 @@ export interface AuditFile {
   entries: AuditEntry[];
 }
 
-export const STATE_PATH = 'durum.json';
+export const STATE_PATH = "durum.json";
 export const dutyPath = (year: string) => `gorevler/${year}.json`;
 export const auditPath = (month: string) => `islemler/${month}.json`;
 
 export function emptyState(): State {
-  return { schemaVersion: 1, drivers: [], rotation: { currentDriverId: null }, leaves: [], nextId: { driver: 1, leave: 1, duty: 1 } };
+  return {
+    schemaVersion: 1,
+    drivers: [],
+    rotation: { currentDriverId: null },
+    leaves: [],
+    nextId: { driver: 1, leave: 1, duty: 1 },
+  };
 }
 
 /** İş kuralı ihlali: kullanıcıya gösterilecek Türkçe mesajla. */
@@ -100,6 +113,6 @@ export class DomainError extends Error {
     message: string,
   ) {
     super(message);
-    this.name = 'DomainError';
+    this.name = "DomainError";
   }
 }

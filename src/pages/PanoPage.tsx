@@ -10,7 +10,11 @@ const POLL_MS = 15_000;
 /** Uzun isimler kelime ortasından bölünmesin: en uzun kelimeye göre yazı boyutu. */
 export function nameSize(name: string): string {
   const longest = Math.max(...name.split(/\s+/).map((w) => w.length));
-  return longest > 13 ? 'text-2xl sm:text-3xl' : longest > 10 ? 'text-3xl sm:text-4xl' : 'text-4xl sm:text-5xl';
+  return longest > 13
+    ? "text-2xl sm:text-3xl"
+    : longest > 10
+      ? "text-3xl sm:text-4xl"
+      : "text-4xl sm:text-5xl";
 }
 
 export function PanoPage() {
@@ -74,7 +78,9 @@ export function PanoPage() {
               {checkedAt ? (
                 <>
                   Son yenileme:{" "}
-                  <span className="whitespace-nowrap">{formatDateTime(checkedAt)}</span>
+                  <span className="whitespace-nowrap">
+                    {formatDateTime(checkedAt)}
+                  </span>
                 </>
               ) : (
                 "Yükleniyor…"
@@ -184,6 +190,8 @@ function PanoBody({ pano, today }: { pano: Pano; today: string }) {
                 </div>
                 {q.isCurrent ? (
                   <Badge tone="blue">Sıradaki</Badge>
+                ) : q.status === "ON_DUTY" ? (
+                  <Badge tone="blue">Görevde</Badge>
                 ) : q.status === "ON_LEAVE" ? (
                   <Badge tone="amber">İzinde</Badge>
                 ) : (
