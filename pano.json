@@ -1,0 +1,25 @@
+{
+  "surum": 1,
+  "veriSurumu": "ef35a5426ff4b0e3175a62bfbb2652882a89827f",
+  "guncellendi": "2026-12-16T19:10:04.607Z",
+  "siradakiId": 1,
+  "soforler": [
+    {
+      "id": 1,
+      "ad": "Kadir CEFAKAR",
+      "sira": 1
+    },
+    {
+      "id": 2,
+      "ad": "Talat ATAY",
+      "sira": 2
+    },
+    {
+      "id": 3,
+      "ad": "Nuh TAŞLIGİL",
+      "sira": 3
+    }
+  ],
+  "izinler": [],
+  "sonGorevler": []
+}
