@@ -18,8 +18,16 @@ body,
   height: 100%;
 }
 
+html {
+  /* Kaydırma çubuğu belirip kaybolunca sayfa yana kaymasın */
+  scrollbar-gutter: stable;
+  /* Telefonda sayfa sonunda esneme ve aşağı çekip yenileme olmasın */
+  overscroll-behavior-y: none;
+}
+
 body {
   @apply bg-slate-100 text-slate-900 antialiased;
+  overscroll-behavior-y: none;
 }
 
 @layer components {

@@ -78,7 +78,7 @@ export function PanoPage() {
                 await refreshRef.current();
                 setBusy(false);
               }}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-800 shadow-sm hover:bg-brand-50 disabled:opacity-60"
+              className="inline-flex min-w-[7.5rem] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-800 shadow-sm hover:bg-brand-50 disabled:opacity-60"
             >
               {busy ? "Yenileniyor…" : "↻ Yenile"}
             </button>
@@ -92,7 +92,7 @@ export function PanoPage() {
         </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-5 px-4 py-5">
-        {error && (
+        {error && (!checkedAt || Date.now() - checkedAt.getTime() > 45_000) && (
           <div
             role="alert"
             className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
