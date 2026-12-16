@@ -265,6 +265,7 @@ function TokensCard() {
 
 function ConnectionCard() {
   const { head, lastSync } = useSync();
+  const panoUrl = `${window.location.origin}${window.location.pathname}#/pano`;
   return (
     <Card>
       <h2 className="border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900">Bağlantı</h2>
@@ -275,6 +276,13 @@ function ConnectionCard() {
             {config.dataOwner}/{config.dataRepo}
           </a>{' '}
           · kayıt dalı <code className="rounded bg-slate-100 px-1 text-xs">{config.dataBranch}</code>
+        </dd>
+        <dt className="text-slate-500">Şoför panosu</dt>
+        <dd>
+          <a className="text-brand-600 underline" href={panoUrl} target="_blank" rel="noreferrer">
+            {panoUrl}
+          </a>
+          <div className="text-xs text-slate-500">Giriş gerektirmez; adresi şoförlerle paylaşın. Telefon, not ve izin/rapor ayrımı gösterilmez.</div>
         </dd>
         <dt className="text-slate-500">Son sürüm</dt>
         <dd className="font-mono text-xs">{head?.slice(0, 10) ?? '—'}</dd>

@@ -59,6 +59,11 @@ diğerine "Sıra değişti" uyarısı çıkar ve ekranı güncellenir.
 - **Geçmiş:** görevler silinmez, yalnızca nedenle "iptal" işaretlenir. İşlem kaydı kim/ne zaman/neden bilgisini tutar.
 - **Raporlar:** tarih/şoför filtreli özet; CSV (Excel uyumlu) ve PDF indirme.
 - **Ayarlar:** şifre değiştirme, kullanıcı yönetimi, anahtar yenileme.
+- **Şoför panosu** (`…/#/pano`): **giriş gerektirmez**; şoförler yalnızca okur. Sıradaki
+  şoförü, sırayı, kimin izinde olduğunu (dönüş tarihiyle) ve son görevleri gösterir,
+  ~15 sn'de bir kendiliğinden yenilenir. Herkese açık olduğu için telefon, sicil no, görev
+  notu, görevi veren kişi ve **izin/rapor ayrımı** panoda yer almaz. Pano verisi kod
+  deposunun `pano` dalında durur; bir yönetici kayıt girdiğinde kendiliğinden güncellenir.
 
 ## Bilinmesi gerekenler
 

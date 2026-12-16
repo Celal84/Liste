@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { config } from '../config';
 import * as authApi from '../data/auth';
 import * as svc from '../data/service';
+import { publishPano } from '../data/pano';
 import { actor, checkTokens, readStore, refreshHead, storeFor, useSession, useSync, writeStore } from '../data/session';
 import { DomainError, STATE_PATH, type AuditEntry, type AuditFile, type Driver, type Duty, type DutyFile, type LeaveType, type Role, type State } from '../domain/model';
 import { rotationView } from '../domain/views';
@@ -85,8 +86,12 @@ export function useAudit(enabled: boolean) {
 function useWrite<I, R>(fn: (ctx: svc.Ctx, input: I) => Promise<TxResult<R>>) {
   return useMutation({
     mutationFn: async (input: I) => (await fn({ store: writeStore(), actor: actor() }, input)).result,
-    // Başarıda da çakışmada da en güncel veriyi göster.
-    onSettled: () => refreshHead(),
+    // Başarıda da çakışmada da en güncel veriyi göster; şoför panosunu hemen güncelle.
+    onSettled: async () => {
+      await refreshHead();
+      const head = useSync.getState().head;
+      if (head) void publishPano(readStore('data'), writeStore('app'), head).catch((e) => console.warn('Pano güncellenemedi.', e));
+    },
   });
 }
 
