@@ -156,8 +156,6 @@ function PanoBody({ pano, today }: { pano: Pano; today: string }) {
           <Empty>Listede şoför yok.</Empty>
         ) : (
           <ol className="divide-y divide-slate-100">
-                ) : q.status === 'ON_DUTY' ? (
-                  <Badge tone="blue">Görevde</Badge>
             {queue.map((q, i) => (
               <li
                 key={q.driver.id}
@@ -186,6 +184,8 @@ function PanoBody({ pano, today }: { pano: Pano; today: string }) {
                 </div>
                 {q.isCurrent ? (
                   <Badge tone="blue">Sıradaki</Badge>
+                ) : q.status === "ON_DUTY" ? (
+                  <Badge tone="blue">Görevde</Badge>
                 ) : q.status === "ON_LEAVE" ? (
                   <Badge tone="amber">İzinde</Badge>
                 ) : (
