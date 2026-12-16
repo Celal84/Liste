@@ -1,0 +1,105 @@
+// OTOMATİK ÜRETİLDİ — elle düzenlemeyin. Kaynak: prisma/schema.prisma (npm run pg:schema)
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String
+  fullName     String
+  role         String   @default("VIEWER") // ADMIN | VIEWER
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  dutiesAssigned  Duty[]     @relation("DutyAssignedBy")
+  dutiesCancelled Duty[]     @relation("DutyCancelledBy")
+  leavesCreated   Leave[]    @relation("LeaveCreatedBy")
+  leavesCancelled Leave[]    @relation("LeaveCancelledBy")
+  auditLogs       AuditLog[]
+}
+
+model Driver {
+  id         Int      @id @default(autoincrement())
+  fullName   String
+  phone      String?
+  code       String?
+  active     Boolean  @default(true)
+  // Halkadaki kalıcı konum. İzin/pasiflik bu değeri değiştirmez.
+  orderIndex Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  duties        Duty[]
+  leaves        Leave[]
+  rotationState RotationState[]
+
+  @@index([orderIndex])
+}
+
+// Tek satır (id = 1). Sıra işaretçisi ve eşzamanlılık sürümü.
+model RotationState {
+  id              Int      @id @default(1)
+  currentDriverId Int?
+  currentDriver   Driver?  @relation(fields: [currentDriverId], references: [id])
+  version         Int      @default(0)
+  updatedAt       DateTime @updatedAt
+}
+
+model Duty {
+  id                Int       @id @default(autoincrement())
+  driverId          Int
+  driver            Driver    @relation(fields: [driverId], references: [id])
+  assignedAt        DateTime  @default(now()) // UTC saklanır, Europe/Istanbul gösterilir
+  note              String?
+  assignedByUserId  Int
+  assignedByUser    User      @relation("DutyAssignedBy", fields: [assignedByUserId], references: [id])
+  assignedByName    String? // görevi veren kişi (opsiyonel, serbest metin)
+  status            String    @default("COMPLETED") // COMPLETED | CANCELLED
+  cancelledAt       DateTime?
+  cancelledByUserId Int?
+  cancelledByUser   User?     @relation("DutyCancelledBy", fields: [cancelledByUserId], references: [id])
+  cancelledReason   String?
+
+  @@index([assignedAt])
+  @@index([driverId])
+}
+
+model Leave {
+  id                Int       @id @default(autoincrement())
+  driverId          Int
+  driver            Driver    @relation(fields: [driverId], references: [id])
+  type              String // LEAVE | SICK
+  startDate         String // YYYY-AA-GG (Europe/Istanbul takvim günü), dahil
+  endDate           String // YYYY-AA-GG, dahil
+  note              String?
+  status            String    @default("ACTIVE") // ACTIVE | CANCELLED
+  createdByUserId   Int
+  createdByUser     User      @relation("LeaveCreatedBy", fields: [createdByUserId], references: [id])
+  createdAt         DateTime  @default(now())
+  cancelledAt       DateTime?
+  cancelledByUserId Int?
+  cancelledByUser   User?     @relation("LeaveCancelledBy", fields: [cancelledByUserId], references: [id])
+
+  @@index([driverId, startDate, endDate])
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int?
+  user       User?    @relation(fields: [userId], references: [id])
+  action     String
+  entity     String
+  entityId   Int?
+  reason     String?
+  beforeJson String?
+  afterJson  String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
