@@ -71,13 +71,11 @@ export function DriversPage() {
         ) : (
           <ul className="divide-y divide-slate-100">
             {list.map((d, i) => {
-              const details = [d.code && `Sicil: ${d.code}`, d.phone && `Tel: ${d.phone}`].filter(Boolean).join(' · ');
               return (
                 <li key={d.id} className="flex items-center gap-3 px-4 py-3">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-600">{i + 1}</span>
                   <div className="min-w-0 flex-1">
                     <div className={`truncate font-medium ${d.active ? 'text-slate-900' : 'text-slate-400'}`}>{d.fullName}</div>
-                    {details && <div className="text-xs text-slate-500">{details}</div>}
                   </div>
                   {!d.active && <Badge tone="slate">Pasif</Badge>}
                   {isAdmin &&
@@ -121,7 +119,7 @@ export function DriversPage() {
 function DriverModal({ driver, onClose }: { driver: Driver | null; onClose: () => void }) {
   const create = useCreateDriver();
   const update = useUpdateDriver();
-  const [form, setForm] = useState<DriverInput>({ fullName: driver?.fullName ?? '', phone: driver?.phone ?? '', code: driver?.code ?? '' });
+  const [form, setForm] = useState<DriverInput>({ fullName: driver?.fullName ?? '' });
   const mutation = driver ? update : create;
   const set = (k: keyof DriverInput) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -149,12 +147,6 @@ function DriverModal({ driver, onClose }: { driver: Driver | null; onClose: () =
       {!driver && <p className="text-sm text-slate-600">Yeni şoför sıranın sonuna eklenir.</p>}
       <Field label="Ad soyad">
         <input className="input" value={form.fullName} onChange={set('fullName')} maxLength={100} autoFocus />
-      </Field>
-      <Field label="Sicil / no (isteğe bağlı)">
-        <input className="input" value={form.code} onChange={set('code')} maxLength={30} />
-      </Field>
-      <Field label="Telefon (isteğe bağlı)">
-        <input className="input" value={form.phone} onChange={set('phone')} maxLength={30} inputMode="tel" />
       </Field>
       {driver && (
         <label className="flex items-start gap-3 rounded-lg border border-slate-200 px-3 py-2.5">

@@ -9,11 +9,11 @@ import { useLiveSync } from "../hooks/useLiveSync";
 import { errorMessage } from "../lib/errors";
 
 const TABS = [
-  { to: "/", label: "Ana Ekran" },
-  { to: "/soforler", label: "Şoförler" },
-  { to: "/izinler", label: "İzinler" },
-  { to: "/gecmis", label: "Geçmiş ve Rapor" },
-  { to: "/ayarlar", label: "Ayarlar" },
+  { to: "/", label: "Ana Ekran", short: "Ana" },
+  { to: "/soforler", label: "Şoförler", short: "Şoförler" },
+  { to: "/izinler", label: "İzinler", short: "İzinler" },
+  { to: "/gecmis", label: "Geçmiş ve Rapor", short: "Geçmiş" },
+  { to: "/ayarlar", label: "Ayarlar", short: "Ayarlar" },
 ];
 
 function SyncStatus() {
@@ -32,14 +32,19 @@ function SyncStatus() {
   return (
     <div className="flex items-center gap-1.5 text-xs text-brand-100">
       <span
-        className={`inline-block h-2 w-2 rounded-full ${ok ? "bg-emerald-400" : "bg-amber-400"}`}
+        className={`inline-block h-2 w-2 shrink-0 rounded-full ${ok ? "bg-emerald-400" : "bg-amber-400"}`}
       />
-      <span>
-        {error
-          ? "Bağlantı sorunu"
-          : lastSync === null
-            ? "Bağlanıyor…"
-            : `Son yenileme: ${formatDateTime(new Date(lastSync))}`}
+      <span className="whitespace-nowrap">
+        {error ? (
+          "Bağlantı sorunu"
+        ) : lastSync === null ? (
+          "Bağlanıyor…"
+        ) : (
+          <>
+            <span className="hidden sm:inline">Son yenileme: </span>
+            {formatDateTime(new Date(lastSync))}
+          </>
+        )}
       </span>
       <button
         type="button"
@@ -80,10 +85,11 @@ export function Layout() {
           </div>
           <div className="flex items-center gap-3 text-sm">
             <div className="text-right leading-tight">
-              <div className="max-w-[9rem] truncate font-medium sm:max-w-none">
+              <div className="hidden font-medium sm:block">
                 {user?.fullName}
               </div>
               <div className="text-xs text-brand-100">
+                <span className="sm:hidden">{user?.fullName.split(" ")[0]} · </span>
                 {user ? ROLE_LABEL[user.role] : ""}
               </div>
             </div>
@@ -97,24 +103,25 @@ export function Layout() {
           </div>
         </div>
         <nav
-          className="mx-auto max-w-5xl overflow-x-auto px-2"
+          className="mx-auto max-w-5xl px-2"
           aria-label="Sekmeler"
         >
-          <ul className="flex gap-1">
+          <ul className="grid grid-cols-5 gap-1 sm:flex">
             {TABS.map((t) => (
               <li key={t.to}>
                 <NavLink
                   to={t.to}
                   end={t.to === "/"}
                   className={({ isActive }) =>
-                    `block whitespace-nowrap rounded-t-lg px-3.5 py-2 text-sm font-medium transition ${
+                    `block whitespace-nowrap rounded-t-lg px-1 py-2 text-center text-xs font-medium transition sm:px-3.5 sm:text-sm ${
                       isActive
                         ? "bg-slate-100 text-brand-800"
                         : "text-brand-100 hover:bg-white/10 hover:text-white"
                     }`
                   }
                 >
-                  {t.label}
+                  <span className="sm:hidden">{t.short}</span>
+                  <span className="hidden sm:inline">{t.label}</span>
                 </NavLink>
               </li>
             ))}

@@ -47,7 +47,6 @@ export function LeavesPage() {
                 <th className="th">Tür</th>
                 <th className="th">Tarihler (dahil)</th>
                 <th className="th">Durum</th>
-                <th className="th">Not</th>
                 <th className="th">Giren</th>
                 {isAdmin && <th className="th" />}
               </tr>
@@ -65,7 +64,6 @@ export function LeavesPage() {
                     <td className="td">
                       <Badge tone={p.tone}>{p.label}</Badge>
                     </td>
-                    <td className="td max-w-48">{l.note ?? '—'}</td>
                     <td className="td whitespace-nowrap">{l.createdBy.fullName}</td>
                     {isAdmin && (
                       <td className="td text-right">
@@ -119,7 +117,6 @@ function LeaveModal({ today, onClose }: { today: string; onClose: () => void }) 
   const [type, setType] = useState<LeaveType>('LEAVE');
   const [startDate, setStart] = useState(today);
   const [endDate, setEnd] = useState(today);
-  const [note, setNote] = useState('');
   const rangeOk = startDate !== '' && endDate !== '' && startDate <= endDate;
   const valid = driverId !== '' && rangeOk;
 
@@ -132,7 +129,7 @@ function LeaveModal({ today, onClose }: { today: string; onClose: () => void }) 
           <Button variant="secondary" onClick={onClose}>
             Vazgeç
           </Button>
-          <Button disabled={!valid || create.isPending} onClick={() => valid && create.mutate({ driverId, type, startDate, endDate, note }, { onSuccess: onClose })}>
+          <Button disabled={!valid || create.isPending} onClick={() => valid && create.mutate({ driverId, type, startDate, endDate }, { onSuccess: onClose })}>
             Kaydet
           </Button>
         </>
@@ -163,9 +160,6 @@ function LeaveModal({ today, onClose }: { today: string; onClose: () => void }) 
         </Field>
       </div>
       {!rangeOk && <p className="text-sm text-red-600">Bitiş tarihi başlangıçtan önce olamaz.</p>}
-      <Field label="Not (isteğe bağlı)">
-        <input className="input" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-      </Field>
       <ErrorBox error={create.error} />
     </Modal>
   );

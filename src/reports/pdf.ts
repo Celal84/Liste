@@ -13,7 +13,7 @@ export interface PdfFonts {
 
 const NAVY: [number, number, number] = [30, 58, 95];
 
-export function reportToPdf(report: Report, fonts: PdfFonts, ctx: { driverCodes: Map<number, string | null>; generatedAt?: Date }): ArrayBuffer {
+export function reportToPdf(report: Report, fonts: PdfFonts, ctx: { generatedAt?: Date } = {}): ArrayBuffer {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
   doc.addFileToVFS('DejaVuSans.ttf', fonts.regular);
   doc.addFont('DejaVuSans.ttf', 'DejaVu', 'normal');
@@ -42,12 +42,12 @@ export function reportToPdf(report: Report, fonts: PdfFonts, ctx: { driverCodes:
   autoTable(doc, {
     ...table,
     startY: 120,
-    head: [['Şoför', 'Sicil No', 'Görev Sayısı', 'İptal Edilen', 'İzinli Gün', 'Raporlu Gün', 'Son Görev']],
+    head: [['Şoför', 'Görev Sayısı', 'İptal Edilen', 'İzinli Gün', 'Raporlu Gün', 'Son Görev']],
     body: [
-      ...drivers.map((d) => [d.fullName, d.code ?? '', d.completed, d.cancelled, d.leaveDays, d.sickDays, d.lastDutyAt ? formatDateTime(d.lastDutyAt) : '—']),
-      ['TOPLAM', '', totals.completed, totals.cancelled, totals.leaveDays, totals.sickDays, ''],
+      ...drivers.map((d) => [d.fullName, d.completed, d.cancelled, d.leaveDays, d.sickDays, d.lastDutyAt ? formatDateTime(d.lastDutyAt) : '—']),
+      ['TOPLAM', totals.completed, totals.cancelled, totals.leaveDays, totals.sickDays, ''],
     ],
-    columnStyles: { 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' } },
+    columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' } },
     didParseCell: (data) => {
       if (data.section === 'body' && data.row.index === drivers.length) data.cell.styles.fontStyle = 'bold';
     },
@@ -61,17 +61,15 @@ export function reportToPdf(report: Report, fonts: PdfFonts, ctx: { driverCodes:
     autoTable(doc, {
       ...table,
       startY: y + 6,
-      head: [['Tarih-Saat', 'Şoför', 'Sicil No', 'Durum', 'Görevi Veren', 'Not', 'İptal Nedeni']],
+      head: [['Tarih-Saat', 'Şoför', 'Durum', 'Görevi Veren', 'İptal Nedeni']],
       body: rows.map((r) => [
         formatDateTime(r.assignedAt),
         r.driverName,
-        ctx.driverCodes.get(r.driverId) ?? '',
         DUTY_STATUS_LABEL[r.status],
         assignedByLabel(r),
-        r.note ?? '',
         r.cancelledReason ?? '',
       ]),
-      columnStyles: { 5: { cellWidth: 170 }, 6: { cellWidth: 130 } },
+      columnStyles: { 4: { cellWidth: 170 } },
     });
   }
 

@@ -24,20 +24,19 @@ const duty = (id: number, extra: Partial<Duty> = {}): Duty => ({
 });
 
 describe('rapor çıktıları', () => {
-  const report = buildReport([driver], [duty(1, { note: 'Öğle; "acil" iş' }), duty(2, { status: 'CANCELLED', cancelledReason: '=yanlış' })], [], { from: '2026-12-16', to: '2026-12-16' });
-  const codes = new Map([[1, 'S-01']]);
+  const report = buildReport([driver], [duty(1, { assignedByName: 'Öğle; "acil" iş' }), duty(2, { status: 'CANCELLED', cancelledReason: '=yanlış' })], [], { from: '2026-12-16', to: '2026-12-16' });
 
   it('CSV: Excel uyumlu, Türkçe karakterler korunur, formül enjeksiyonu engellenir', () => {
-    const csv = reportToCsv(report, codes);
+    const csv = reportToCsv(report);
     expect(csv.charCodeAt(0)).toBe(0xfeff);
-    expect(csv).toContain('Şükrü Çağığöz;S-01;1;1;0;0;16.12.2026 12:00');
+    expect(csv).toContain('Şükrü Çağığöz;1;1;0;0;16.12.2026 12:00');
     expect(csv).toContain('"Öğle; ""acil"" iş"');
     expect(csv).toContain("'=yanlış");
   });
 
   it('PDF: geçerli dosya, font gömülü, çok sayfada sayfa numarası', () => {
     const many = buildReport([driver], Array.from({ length: 120 }, (_, i) => duty(i + 1)), [], { from: '2026-12-16', to: '2026-12-16' });
-    const pdf = Buffer.from(reportToPdf(many, { regular: font('DejaVuSans.ttf'), bold: font('DejaVuSans-Bold.ttf') }, { driverCodes: codes }));
+    const pdf = Buffer.from(reportToPdf(many, { regular: font('DejaVuSans.ttf'), bold: font('DejaVuSans-Bold.ttf') }));
     const text = pdf.toString('latin1');
     expect(text.startsWith('%PDF-')).toBe(true);
     expect(text).toContain('DejaVu');
