@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { useSession, useSync } from './data/session';
 import { DriversPage } from './pages/DriversPage';
@@ -8,12 +8,14 @@ import { HistoryPage } from './pages/HistoryPage';
 import { HomePage } from './pages/HomePage';
 import { LeavesPage } from './pages/LeavesPage';
 import { LoginPage } from './pages/LoginPage';
+import { PanoPage } from './pages/PanoPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 export function App() {
   const loggedIn = useSession((s) => !!s.session);
   const qc = useQueryClient();
+  const { pathname } = useLocation();
 
   // Çıkışta önbelleği temizle: bir sonraki kullanıcı öncekinin verisini görmesin.
   const wasLoggedIn = useRef(loggedIn);
@@ -26,6 +28,8 @@ export function App() {
     }
   }, [loggedIn, qc]);
 
+  // Şoför panosu herkese açıktır; giriş gerektirmez.
+  if (pathname === '/pano') return <PanoPage />;
   if (!loggedIn) return <LoginPage />;
 
   return (

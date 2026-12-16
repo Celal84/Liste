@@ -126,6 +126,17 @@ try {
   await viewer.getByTestId('current-driver').filter({ hasText: 'Ahmet Yılmaz' }).waitFor({ timeout: 15_000 });
   check('izinli şoför sıradan çıktı (sıra Ahmet\'e atladı), çakışan izin reddedildi, izleyici eşitlendi');
 
+  // 6b) Şoför panosu: giriş yapmadan, ayrı bir tarayıcıda
+  const panoCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const pano = await panoCtx.newPage();
+  await pano.goto(`${server.url}/#/pano`);
+  await pano.getByTestId('pano-current').filter({ hasText: 'Ahmet Yılmaz' }).waitFor({ timeout: 30_000 });
+  await pano.getByText('İzinde').waitFor();
+  const panoText = (await pano.textContent('body')) ?? '';
+  if (/Raporlu|Havalimanı|Celal Yönetici/.test(panoText)) throw new Error('Panoda gizli bilgi görünüyor');
+  if (server.gh.refs.has('veri') || !server.gh.readFile('pano', 'pano.json')) throw new Error('Pano yanlış yere yazıldı');
+  check('şoför panosu girişsiz açıldı; izinli şoför "İzinde", not/rapor/yönetici adı yok');
+
   // 7) Manuel sıra değişikliği (neden zorunlu)
   await admin.getByRole('button', { name: 'Sırayı Değiştir' }).click();
   d = admin.getByRole('dialog');
@@ -133,7 +144,10 @@ try {
   await d.getByLabel('Neden (zorunlu)').fill('Ahmet araç bakımda');
   await d.getByRole('button', { name: 'Sırayı Değiştir' }).click();
   await admin.getByTestId('current-driver').filter({ hasText: 'Mehmet Öztürk' }).waitFor();
-  check('sıra elle Mehmet\'e alındı (nedenli)');
+  const panoStart = Date.now();
+  await pano.getByTestId('pano-current').filter({ hasText: 'Mehmet Öztürk' }).waitFor({ timeout: 30_000 });
+  await pano.screenshot({ path: `${OUT}/pano-telefon.png`, fullPage: true });
+  check(`sıra elle Mehmet'e alındı (nedenli); pano ${((Date.now() - panoStart) / 1000).toFixed(1)} sn içinde güncellendi`);
 
   // 8) Görev iptali + işlem kaydı
   await admin.getByRole('link', { name: 'Geçmiş' }).click();
