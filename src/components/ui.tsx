@@ -17,7 +17,10 @@ export function Button({
   size = 'md',
   className,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg' }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: Variant;
+  size?: 'sm' | 'md' | 'lg';
+}) {
   return (
     <button
       type="button"
@@ -68,6 +71,7 @@ export function Badge({ tone = 'slate', children }: { tone?: Tone; children: Rea
 
 export function StatusBadge({ status, leaveType }: { status: DriverStatus; leaveType?: 'LEAVE' | 'SICK' }) {
   if (status === 'PASSIVE') return <Badge tone="slate">Pasif</Badge>;
+  if (status === 'ON_DUTY') return <Badge tone="blue">Görevde</Badge>;
   if (status === 'ON_LEAVE') return <Badge tone="amber">{leaveType === 'SICK' ? 'Raporlu' : 'İzinli'}</Badge>;
   return <Badge tone="green">Sırada</Badge>;
 }
@@ -80,7 +84,10 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
       <label htmlFor={id} className="mb-1 block text-sm font-medium text-slate-700">
         {label}
       </label>
-      {cloneElement(children, { id, 'aria-describedby': hint ? hintId : undefined })}
+      {cloneElement(children, {
+        id,
+        'aria-describedby': hint ? hintId : undefined,
+      })}
       {hint && (
         <span id={hintId} className="mt-1 block text-xs text-slate-500">
           {hint}

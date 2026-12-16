@@ -4,7 +4,7 @@ import { Badge, Button, Card, Empty, ErrorBox, Field, Loading, Modal, StatusBadg
 import { useIsAdmin, useSession } from '../data/session';
 import { DUTY_STATUS_LABEL } from '../domain/labels';
 import type { QueueItem, RotationView } from '../domain/views';
-import { useAssignDuty, useDriverMap, useDuties, useRotation, useSetCurrent } from '../hooks/queries';
+import { useAssignDuty, useCompleteDuty, useDriverMap, useDuties, useRotation, useSetCurrent } from '../hooks/queries';
 import { formatDate, formatDateTime } from '../lib/time';
 
 export function HomePage() {
@@ -66,7 +66,7 @@ export function HomePage() {
         ) : (
           <ol className="divide-y divide-slate-100">
             {queue.map((q, i) => (
-              <QueueRow key={q.driver.id} item={q} position={i + 1} />
+              <QueueRow key={q.driver.id} item={q} position={i + 1} isAdmin={isAdmin} />
             ))}
           </ol>
         )}
@@ -81,6 +81,7 @@ export function HomePage() {
                 <span className={`font-medium ${d.status === 'CANCELLED' ? 'text-slate-400 line-through' : 'text-slate-900'}`}>{drivers.get(d.driverId)?.fullName ?? d.driverName}</span>
                 <span className="flex items-center gap-2 text-slate-500">
                   {d.status === 'CANCELLED' && <Badge tone="red">{DUTY_STATUS_LABEL.CANCELLED}</Badge>}
+                  {d.status === 'ACTIVE' && <Badge tone="blue">{DUTY_STATUS_LABEL.ACTIVE}</Badge>}
                   {formatDateTime(d.assignedAt)}
                 </span>
               </li>
@@ -107,7 +108,24 @@ export function HomePage() {
   );
 }
 
-function QueueRow({ item, position }: { item: QueueItem; position: number }) {
+function CompleteButton({ driverName, duty }: { driverName: string; duty: { id: number; since: string } }) {
+  const complete = useCompleteDuty();
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <Button
+        size="sm"
+        disabled={complete.isPending}
+        onClick={() => complete.mutate({ id: duty.id, assignedAt: duty.since })}
+        aria-label={`${driverName} görevden döndü`}
+      >
+        {complete.isPending ? 'Kaydediliyor…' : 'Döndü ✓'}
+      </Button>
+      {complete.error && <span className="text-xs text-red-600">{(complete.error as Error).message}</span>}
+    </div>
+  );
+}
+
+function QueueRow({ item, position, isAdmin }: { item: QueueItem; position: number; isAdmin: boolean }) {
   return (
     <li className={`flex items-center gap-3 px-4 py-3 ${item.isCurrent ? 'bg-brand-50' : ''}`}>
       <span
@@ -126,6 +144,7 @@ function QueueRow({ item, position }: { item: QueueItem; position: number }) {
         )}
       </div>
       {item.isCurrent ? <Badge tone="blue">Sıradaki</Badge> : <StatusBadge status={item.status} leaveType={item.leave?.type} />}
+      {item.duty && isAdmin && <CompleteButton driverName={item.driver.fullName} duty={item.duty} />}
     </li>
   );
 }

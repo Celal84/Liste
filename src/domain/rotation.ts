@@ -12,14 +12,15 @@ export interface RingDriver {
   active: boolean;
 }
 
-export type DriverStatus = 'ELIGIBLE' | 'ON_LEAVE' | 'PASSIVE';
+export type DriverStatus = 'ELIGIBLE' | 'ON_DUTY' | 'ON_LEAVE' | 'PASSIVE';
 
 export function sortRing<T extends RingDriver>(drivers: readonly T[]): T[] {
   return [...drivers].sort((a, b) => a.orderIndex - b.orderIndex || a.id - b.id);
 }
 
-export function driverStatus(driver: RingDriver, onLeaveIds: ReadonlySet<number>): DriverStatus {
+export function driverStatus(driver: RingDriver, onLeaveIds: ReadonlySet<number>, onDutyIds: ReadonlySet<number> = new Set()): DriverStatus {
   if (!driver.active) return 'PASSIVE';
+  if (onDutyIds.has(driver.id)) return 'ON_DUTY';
   if (onLeaveIds.has(driver.id)) return 'ON_LEAVE';
   return 'ELIGIBLE';
 }
@@ -59,4 +60,26 @@ export function assignNext<T extends RingDriver>(
   const assigned = findCurrent(drivers, pointerId, onLeaveIds);
   if (!assigned) return null;
   return { assigned, nextPointerId: pointerAfter(drivers, assigned.id) };
+}
+
+/**
+ * Görevden dönen şoförü sıranın sonuna alır: halkada, şu an sırası olan şoförün hemen
+ * önüne yerleştirir (böylece bekleyenlerin hepsinden sonra gelir). Yeni orderIndex
+ * değerlerini döndürür (id -> orderIndex).
+ */
+export function moveToQueueEnd(
+  drivers: readonly RingDriver[],
+  driverId: number,
+  currentId: number | null,
+  skipped: ReadonlySet<number> = new Set(),
+): Map<number, number> {
+  const ring = sortRing(drivers).filter((d) => d.id !== driverId);
+  const me = drivers.find((d) => d.id === driverId);
+  let at = currentId === null ? -1 : ring.findIndex((d) => d.id === currentId);
+  if (at < 0) at = ring.length;
+  // Sıradakinin hemen önündeki atlanan (pasif/izinli/görevde) şoförlerin önüne gir:
+  // böylece onlar geri geldiğinde eski konumları korunur.
+  while (at > 0 && skipped.has(ring[at - 1]!.id)) at--;
+  if (me) ring.splice(at, 0, me);
+  return new Map(ring.map((d, i) => [d.id, i + 1]));
 }

@@ -117,6 +117,7 @@ export function Filters({
             }
           >
             <option value="">Tümü</option>
+            <option value="ACTIVE">Görevde</option>
             <option value="COMPLETED">Tamamlandı</option>
             <option value="CANCELLED">İptal</option>
           </select>

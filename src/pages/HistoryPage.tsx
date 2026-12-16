@@ -7,7 +7,7 @@ import { useIsAdmin } from '../data/session';
 import { AUDIT_LABEL } from '../domain/labels';
 import type { AuditEntry, Duty } from '../domain/model';
 import { filterDuties } from '../domain/views';
-import { useAudit, useCancelDuty, useDriverMap, useDuties } from '../hooks/queries';
+import { useAudit, useCancelDuty, useDriverMap, useDuties, useCompleteDuty } from '../hooks/queries';
 import { formatDateTime } from '../lib/time';
 
 const PAGE = 25;
@@ -51,7 +51,12 @@ function DutiesTab({ isAdmin }: { isAdmin: boolean }) {
   const duties = useDuties();
   const drivers = useDriverMap();
   const filtered = useMemo(
-    () => filterDuties(duties.data ?? [], { ...filter, from: filter.from || undefined, to: filter.to || undefined }),
+    () =>
+      filterDuties(duties.data ?? [], {
+        ...filter,
+        from: filter.from || undefined,
+        to: filter.to || undefined,
+      }),
     [duties.data, filter],
   );
   const pageItems = filtered.slice((page - 1) * PAGE, page * PAGE);
@@ -82,10 +87,13 @@ function DutiesTab({ isAdmin }: { isAdmin: boolean }) {
               action={
                 isAdmin
                   ? (d) =>
-                      d.status === 'COMPLETED' && (
-                        <Button variant="ghost" size="sm" onClick={() => setCancelling(d)}>
-                          İptal Et
-                        </Button>
+                      d.status !== 'CANCELLED' && (
+                        <span className="inline-flex gap-1">
+                          {d.status === 'ACTIVE' && <CompleteDutyButton duty={d} />}
+                          <Button variant="ghost" size="sm" onClick={() => setCancelling(d)}>
+                            İptal Et
+                          </Button>
+                        </span>
                       )
                   : undefined
               }
@@ -96,6 +104,15 @@ function DutiesTab({ isAdmin }: { isAdmin: boolean }) {
       </div>
       {cancelling && <CancelDutyModal duty={cancelling} onClose={() => setCancelling(null)} />}
     </Card>
+  );
+}
+
+function CompleteDutyButton({ duty }: { duty: Duty }) {
+  const complete = useCompleteDuty();
+  return (
+    <Button size="sm" disabled={complete.isPending} onClick={() => complete.mutate({ id: duty.id, assignedAt: duty.assignedAt })}>
+      {complete.isPending ? 'Kaydediliyor…' : 'Döndü ✓'}
+    </Button>
   );
 }
 
@@ -114,7 +131,16 @@ function CancelDutyModal({ duty, onClose }: { duty: Duty; onClose: () => void })
           <Button
             variant="danger"
             disabled={reason.trim().length < 3 || cancel.isPending}
-            onClick={() => cancel.mutate({ id: duty.id, assignedAt: duty.assignedAt, reason: reason.trim() }, { onSuccess: onClose })}
+            onClick={() =>
+              cancel.mutate(
+                {
+                  id: duty.id,
+                  assignedAt: duty.assignedAt,
+                  reason: reason.trim(),
+                },
+                { onSuccess: onClose },
+              )
+            }
           >
             {cancel.isPending ? 'Kaydediliyor…' : 'Görevi İptal Et'}
           </Button>
@@ -135,7 +161,10 @@ function CancelDutyModal({ duty, onClose }: { duty: Duty; onClose: () => void })
 }
 
 const LEAVE_TR: Record<string, string> = { LEAVE: 'izin', SICK: 'rapor' };
-const ROLE_TR: Record<string, string> = { ADMIN: 'yönetici', VIEWER: 'izleyici' };
+const ROLE_TR: Record<string, string> = {
+  ADMIN: 'yönetici',
+  VIEWER: 'izleyici',
+};
 const str = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
 
 /** İşlem kaydının okunur özeti. */

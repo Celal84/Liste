@@ -19,7 +19,8 @@ import {
   type LeaveType,
   type State,
 } from '../domain/model';
-import { assignNext, driverStatus, findCurrent } from '../domain/rotation';
+import { assignNext, driverStatus, findCurrent, moveToQueueEnd } from '../domain/rotation';
+import { onDutyIds, unavailableIds } from '../domain/views';
 import { LEAVE_LABEL } from '../domain/labels';
 import type { GitStore, Tx, TxResult } from '../github/store';
 import { formatDate, istanbulDate, istanbulMonth, istanbulYear, isValidDate } from '../lib/time';
@@ -78,7 +79,13 @@ function run<R>(ctx: Ctx, fn: (tx: Tx, now: Date) => Promise<R>): Promise<TxResu
   return ctx.store.transact(config.dataBranch, (tx) => fn(tx, ctx.now ?? new Date()));
 }
 
-const snapshot = (d: Driver) => ({ fullName: d.fullName, phone: d.phone, code: d.code, active: d.active, orderIndex: d.orderIndex });
+const snapshot = (d: Driver) => ({
+  fullName: d.fullName,
+  phone: d.phone,
+  code: d.code,
+  active: d.active,
+  orderIndex: d.orderIndex,
+});
 
 // --- kurulum ---
 
@@ -88,7 +95,16 @@ export async function initializeData(store: GitStore, actor: Actor, driverNames:
   const at = now.toISOString();
   for (const name of driverNames.map((n) => n.trim()).filter(Boolean)) {
     const id = state.nextId.driver++;
-    state.drivers.push({ id, fullName: name.slice(0, 100), phone: null, code: null, active: true, orderIndex: id, createdAt: at, updatedAt: at });
+    state.drivers.push({
+      id,
+      fullName: name.slice(0, 100),
+      phone: null,
+      code: null,
+      active: true,
+      orderIndex: id,
+      createdAt: at,
+      updatedAt: at,
+    });
   }
   state.rotation.currentDriverId = state.drivers[0]?.id ?? null;
   const auditFile: AuditFile = {
@@ -102,7 +118,11 @@ export async function initializeData(store: GitStore, actor: Actor, driverNames:
 // --- şoförler ---
 
 export async function createDriver(ctx: Ctx, input: { fullName: string; phone?: string | null; code?: string | null }) {
-  const fullName = required(input.fullName, { label: 'Ad soyad', min: 2, max: 100 });
+  const fullName = required(input.fullName, {
+    label: 'Ad soyad',
+    min: 2,
+    max: 100,
+  });
   const phone = text(input.phone, { label: 'Telefon', max: 30 });
   const code = text(input.code, { label: 'Sicil no', max: 30 });
   return run(ctx, async (tx, now) => {
@@ -111,22 +131,55 @@ export async function createDriver(ctx: Ctx, input: { fullName: string; phone?: 
     const id = state.nextId.driver++;
     // Yeni şoför her zaman sıranın sonuna eklenir.
     const orderIndex = Math.max(0, ...state.drivers.map((d) => d.orderIndex)) + 1;
-    const driver: Driver = { id, fullName, phone, code, active: true, orderIndex, createdAt: at, updatedAt: at };
+    const driver: Driver = {
+      id,
+      fullName,
+      phone,
+      code,
+      active: true,
+      orderIndex,
+      createdAt: at,
+      updatedAt: at,
+    };
     state.drivers.push(driver);
     if (state.rotation.currentDriverId === null) state.rotation.currentDriverId = id;
     tx.write(STATE_PATH, state);
-    await audit(tx, ctx, now, { action: 'DRIVER_CREATE', entity: 'Driver', entityId: id, after: snapshot(driver) });
+    await audit(tx, ctx, now, {
+      action: 'DRIVER_CREATE',
+      entity: 'Driver',
+      entityId: id,
+      after: snapshot(driver),
+    });
     tx.setMessage(`Şoför eklendi: ${fullName}`);
     return driver;
   });
 }
 
 /** Şoför silinmez; active=false ile arşivlenir ve rotasyondan çıkar. */
-export async function updateDriver(ctx: Ctx, id: number, patch: { fullName?: string; phone?: string | null; code?: string | null; active?: boolean }) {
+export async function updateDriver(
+  ctx: Ctx,
+  id: number,
+  patch: {
+    fullName?: string;
+    phone?: string | null;
+    code?: string | null;
+    active?: boolean;
+  },
+) {
   const clean = {
-    ...(patch.fullName !== undefined && { fullName: required(patch.fullName, { label: 'Ad soyad', min: 2, max: 100 }) }),
-    ...(patch.phone !== undefined && { phone: text(patch.phone, { label: 'Telefon', max: 30 }) }),
-    ...(patch.code !== undefined && { code: text(patch.code, { label: 'Sicil no', max: 30 }) }),
+    ...(patch.fullName !== undefined && {
+      fullName: required(patch.fullName, {
+        label: 'Ad soyad',
+        min: 2,
+        max: 100,
+      }),
+    }),
+    ...(patch.phone !== undefined && {
+      phone: text(patch.phone, { label: 'Telefon', max: 30 }),
+    }),
+    ...(patch.code !== undefined && {
+      code: text(patch.code, { label: 'Sicil no', max: 30 }),
+    }),
     ...(patch.active !== undefined && { active: patch.active }),
   };
   return run(ctx, async (tx, now) => {
@@ -137,7 +190,13 @@ export async function updateDriver(ctx: Ctx, id: number, patch: { fullName?: str
     tx.write(STATE_PATH, state);
     const action =
       clean.active === undefined || clean.active === before.active ? 'DRIVER_UPDATE' : clean.active ? 'DRIVER_ACTIVATE' : 'DRIVER_DEACTIVATE';
-    await audit(tx, ctx, now, { action, entity: 'Driver', entityId: id, before, after: snapshot(driver) });
+    await audit(tx, ctx, now, {
+      action,
+      entity: 'Driver',
+      entityId: id,
+      before,
+      after: snapshot(driver),
+    });
     tx.setMessage(`Şoför güncellendi: ${driver.fullName}`);
     return driver;
   });
@@ -153,7 +212,10 @@ export async function reorderDrivers(ctx: Ctx, driverIds: number[], reason: stri
     if (unique.size !== driverIds.length || unique.size !== existing.size || driverIds.some((i) => !existing.has(i))) {
       throw new DomainError('INVALID_ORDER', 'Sıralama listesi tüm şoförleri birer kez içermelidir.');
     }
-    const before = sortedDrivers(state).map((d) => ({ id: d.id, fullName: d.fullName }));
+    const before = sortedDrivers(state).map((d) => ({
+      id: d.id,
+      fullName: d.fullName,
+    }));
     driverIds.forEach((id, i) => (findDriver(state, id).orderIndex = i + 1));
     tx.write(STATE_PATH, state);
     await audit(tx, ctx, now, {
@@ -161,7 +223,12 @@ export async function reorderDrivers(ctx: Ctx, driverIds: number[], reason: stri
       entity: 'Rotation',
       reason: why,
       before: { order: before },
-      after: { order: driverIds.map((id) => ({ id, fullName: findDriver(state, id).fullName })) },
+      after: {
+        order: driverIds.map((id) => ({
+          id,
+          fullName: findDriver(state, id).fullName,
+        })),
+      },
     });
     tx.setMessage('Sıralama yeniden düzenlendi');
     return sortedDrivers(state);
@@ -175,13 +242,22 @@ export async function reorderDrivers(ctx: Ctx, driverIds: number[], reason: stri
  * expectedDriverId, ekranda görünen sıradaki şofördür; dal bu arada değiştiyse ve sıra
  * artık başka şoförde ise işlem reddedilir (ROTATION_CHANGED).
  */
-export async function assignDuty(ctx: Ctx, input: { expectedDriverId: number; note?: string | null; assignedByName?: string | null }) {
+export async function assignDuty(
+  ctx: Ctx,
+  input: {
+    expectedDriverId: number;
+    note?: string | null;
+    assignedByName?: string | null;
+  },
+) {
   const note = text(input.note, { label: 'Not', max: 500 });
-  const assignedByName = text(input.assignedByName, { label: 'Görevi veren', max: 100 });
+  const assignedByName = text(input.assignedByName, {
+    label: 'Görevi veren',
+    max: 100,
+  });
   return run(ctx, async (tx, now) => {
     const state = await loadState(tx);
-    const onLeave = onLeaveDriverIds(state.leaves, istanbulDate(now));
-    const result = assignNext(state.drivers, state.rotation.currentDriverId, onLeave);
+    const result = assignNext(state.drivers, state.rotation.currentDriverId, unavailableIds(state, istanbulDate(now)));
     if (!result) throw new DomainError('NO_ELIGIBLE_DRIVER', 'Görev verilebilecek uygun şoför yok.');
     if (result.assigned.id !== input.expectedDriverId) {
       throw new DomainError(
@@ -197,7 +273,7 @@ export async function assignDuty(ctx: Ctx, input: { expectedDriverId: number; no
       note,
       assignedByName,
       assignedBy: ctx.actor,
-      status: 'COMPLETED',
+      status: 'ACTIVE',
       cancelledAt: null,
       cancelledBy: null,
       cancelledReason: null,
@@ -209,13 +285,21 @@ export async function assignDuty(ctx: Ctx, input: { expectedDriverId: number; no
 
     const before = state.rotation.currentDriverId;
     state.rotation.currentDriverId = result.nextPointerId;
+    state.rotation.onDuty = [
+      ...(state.rotation.onDuty ?? []).filter((x) => x.driverId !== duty.driverId),
+      { driverId: duty.driverId, dutyId: duty.id, since: duty.assignedAt },
+    ];
     tx.write(STATE_PATH, state);
     await audit(tx, ctx, now, {
       action: 'DUTY_ASSIGN',
       entity: 'Duty',
       entityId: duty.id,
       before: { pointerDriverId: before },
-      after: { driverId: duty.driverId, driverName: duty.driverName, pointerDriverId: result.nextPointerId },
+      after: {
+        driverId: duty.driverId,
+        driverName: duty.driverName,
+        pointerDriverId: result.nextPointerId,
+      },
     });
     tx.setMessage(`Görev: ${duty.driverName}`);
     return duty;
@@ -229,21 +313,28 @@ export async function setCurrentDriver(ctx: Ctx, input: { driverId: number; reas
     const state = await loadState(tx);
     const onLeave = onLeaveDriverIds(state.leaves, istanbulDate(now));
     const target = findDriver(state, input.driverId);
-    const status = driverStatus(target, onLeave);
+    const status = driverStatus(target, onLeave, onDutyIds(state));
     if (status !== 'ELIGIBLE') {
       throw new DomainError(
         'DRIVER_NOT_ELIGIBLE',
-        status === 'PASSIVE' ? 'Pasif şoföre sıra verilemez.' : 'İzinli/raporlu şoföre sıra verilemez. Önce izni iptal edin.',
+        status === 'PASSIVE'
+          ? 'Pasif şoföre sıra verilemez.'
+          : status === 'ON_DUTY'
+            ? 'Bu şoför görevde. Önce görevini tamamlandı olarak işaretleyin.'
+            : 'İzinli/raporlu şoföre sıra verilemez. Önce izni iptal edin.',
       );
     }
-    const previous = findCurrent(state.drivers, state.rotation.currentDriverId, onLeave);
+    const previous = findCurrent(state.drivers, state.rotation.currentDriverId, unavailableIds(state, istanbulDate(now)));
     state.rotation.currentDriverId = target.id;
     tx.write(STATE_PATH, state);
     await audit(tx, ctx, now, {
       action: 'ROTATION_MANUAL_SET',
       entity: 'Rotation',
       reason: why,
-      before: { driverId: previous?.id ?? null, driverName: previous?.fullName ?? null },
+      before: {
+        driverId: previous?.id ?? null,
+        driverName: previous?.fullName ?? null,
+      },
       after: { driverId: target.id, driverName: target.fullName },
     });
     tx.setMessage(`Sıra elle değiştirildi: ${target.fullName}`);
@@ -261,14 +352,21 @@ export async function cancelDuty(ctx: Ctx, input: { id: number; assignedAt: stri
     const duty = file?.duties.find((d) => d.id === input.id);
     if (!file || !duty) throw new DomainError('NOT_FOUND', 'Görev kaydı bulunamadı.');
     if (duty.status === 'CANCELLED') throw new DomainError('ALREADY_CANCELLED', 'Bu görev zaten iptal edilmiş.');
-    Object.assign(duty, { status: 'CANCELLED', cancelledAt: now.toISOString(), cancelledBy: ctx.actor, cancelledReason: why });
+    const before = duty.status;
+    Object.assign(duty, {
+      status: 'CANCELLED',
+      cancelledAt: now.toISOString(),
+      cancelledBy: ctx.actor,
+      cancelledReason: why,
+    });
     tx.write(path, file);
+    await releaseFromDuty(tx, duty.id);
     await audit(tx, ctx, now, {
       action: 'DUTY_CANCEL',
       entity: 'Duty',
       entityId: duty.id,
       reason: why,
-      before: { status: 'COMPLETED', driverName: duty.driverName },
+      before: { status: before, driverName: duty.driverName },
       after: { status: 'CANCELLED' },
     });
     tx.setMessage(`Görev iptal: ${duty.driverName}`);
@@ -276,9 +374,66 @@ export async function cancelDuty(ctx: Ctx, input: { id: number; assignedAt: stri
   });
 }
 
+/** Görevdeki şoförü listeden çıkarır (sıradaki konumu değişmez). Görev bulunmazsa bir şey yapmaz. */
+async function releaseFromDuty(tx: Tx, dutyId: number): Promise<State | null> {
+  const state = await loadState(tx);
+  const list = state.rotation.onDuty ?? [];
+  if (!list.some((x) => x.dutyId === dutyId)) return null;
+  state.rotation.onDuty = list.filter((x) => x.dutyId !== dutyId);
+  tx.write(STATE_PATH, state);
+  return state;
+}
+
+/** Görevden dönüş: görev tamamlanır, şoför sıranın sonuna girer. */
+export async function completeDuty(ctx: Ctx, input: { id: number; assignedAt: string }) {
+  return run(ctx, async (tx, now) => {
+    const path = dutyPath(istanbulYear(input.assignedAt));
+    const file = await tx.read<DutyFile>(path);
+    const duty = file?.duties.find((d) => d.id === input.id);
+    if (!file || !duty) throw new DomainError('NOT_FOUND', 'Görev kaydı bulunamadı.');
+    if (duty.status !== 'ACTIVE') {
+      throw new DomainError('NOT_ACTIVE', duty.status === 'CANCELLED' ? 'Bu görev iptal edilmiş.' : 'Bu görev zaten tamamlanmış.');
+    }
+    Object.assign(duty, {
+      status: 'COMPLETED',
+      completedAt: now.toISOString(),
+      completedBy: ctx.actor,
+    });
+    tx.write(path, file);
+
+    const state = (await releaseFromDuty(tx, duty.id)) ?? (await loadState(tx));
+    const today = istanbulDate(now);
+    const away = unavailableIds(state, today);
+    const current = findCurrent(state.drivers, state.rotation.currentDriverId, away);
+    const skipped = new Set([...away, ...state.drivers.filter((d) => !d.active).map((d) => d.id)]);
+    const order = moveToQueueEnd(state.drivers, duty.driverId, current?.id ?? state.rotation.currentDriverId, skipped);
+    for (const d of state.drivers) d.orderIndex = order.get(d.id) ?? d.orderIndex;
+    // Sırada başka kimse yoksa (herkes görevde/izinde idi) dönen şoför sıradaki olur.
+    if (!current) state.rotation.currentDriverId = duty.driverId;
+    tx.write(STATE_PATH, state);
+    await audit(tx, ctx, now, {
+      action: 'DUTY_COMPLETE',
+      entity: 'Duty',
+      entityId: duty.id,
+      after: { driverId: duty.driverId, driverName: duty.driverName },
+    });
+    tx.setMessage(`Görev tamamlandı: ${duty.driverName}`);
+    return duty;
+  });
+}
+
 // --- izinler ---
 
-export async function createLeave(ctx: Ctx, input: { driverId: number; type: LeaveType; startDate: string; endDate: string; note?: string | null }) {
+export async function createLeave(
+  ctx: Ctx,
+  input: {
+    driverId: number;
+    type: LeaveType;
+    startDate: string;
+    endDate: string;
+    note?: string | null;
+  },
+) {
   if (!isValidDate(input.startDate) || !isValidDate(input.endDate)) throw new DomainError('VALIDATION', 'Geçerli bir tarih girin.');
   if (input.startDate > input.endDate) throw new DomainError('VALIDATION', 'Bitiş tarihi başlangıçtan önce olamaz.');
   if (input.type !== 'LEAVE' && input.type !== 'SICK') throw new DomainError('VALIDATION', 'Geçersiz izin türü.');
@@ -314,7 +469,13 @@ export async function createLeave(ctx: Ctx, input: { driverId: number; type: Lea
       action: 'LEAVE_CREATE',
       entity: 'Leave',
       entityId: leave.id,
-      after: { driverName: driver.fullName, type: leave.type, startDate: leave.startDate, endDate: leave.endDate, note },
+      after: {
+        driverName: driver.fullName,
+        type: leave.type,
+        startDate: leave.startDate,
+        endDate: leave.endDate,
+        note,
+      },
     });
     tx.setMessage(`${LEAVE_LABEL[leave.type]}: ${driver.fullName} ${leave.startDate} / ${leave.endDate}`);
     return leave;
@@ -327,14 +488,24 @@ export async function cancelLeave(ctx: Ctx, id: number) {
     const leave = state.leaves.find((l) => l.id === id);
     if (!leave) throw new DomainError('NOT_FOUND', 'İzin kaydı bulunamadı.');
     if (leave.status === 'CANCELLED') throw new DomainError('ALREADY_CANCELLED', 'Bu izin zaten iptal edilmiş.');
-    Object.assign(leave, { status: 'CANCELLED', cancelledAt: now.toISOString(), cancelledBy: ctx.actor });
+    Object.assign(leave, {
+      status: 'CANCELLED',
+      cancelledAt: now.toISOString(),
+      cancelledBy: ctx.actor,
+    });
     tx.write(STATE_PATH, state);
     const driverName = findDriver(state, leave.driverId).fullName;
     await audit(tx, ctx, now, {
       action: 'LEAVE_CANCEL',
       entity: 'Leave',
       entityId: id,
-      before: { driverName, type: leave.type, startDate: leave.startDate, endDate: leave.endDate, status: 'ACTIVE' },
+      before: {
+        driverName,
+        type: leave.type,
+        startDate: leave.startDate,
+        endDate: leave.endDate,
+        status: 'ACTIVE',
+      },
       after: { status: 'CANCELLED' },
     });
     tx.setMessage(`İzin iptal: ${driverName}`);
@@ -367,7 +538,10 @@ export async function resetHistory(ctx: Ctx, input: { confirm: string }) {
     await audit(tx, ctx, now, {
       action: 'HISTORY_RESET',
       entity: 'State',
-      after: { silinenGorev: duties, silinenIzin: leavesBefore - state.leaves.length },
+      after: {
+        silinenGorev: duties,
+        silinenIzin: leavesBefore - state.leaves.length,
+      },
     });
     tx.setMessage('Geçmiş sıfırlandı');
     return { duties, leaves: leavesBefore - state.leaves.length };

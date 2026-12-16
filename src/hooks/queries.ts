@@ -105,9 +105,21 @@ export const useCreateDriver = () => useWrite((ctx, i: DriverInput) => svc.creat
 export const useUpdateDriver = () =>
   useWrite((ctx, { id, ...patch }: { id: number } & Partial<DriverInput & { active: boolean }>) => svc.updateDriver(ctx, id, patch));
 export const useReorderDrivers = () => useWrite((ctx, i: { driverIds: number[]; reason: string }) => svc.reorderDrivers(ctx, i.driverIds, i.reason));
+export const useCompleteDuty = () => useWrite((ctx, i: { id: number; assignedAt: string }) => svc.completeDuty(ctx, i));
 export const useCancelDuty = () => useWrite((ctx, i: { id: number; assignedAt: string; reason: string }) => svc.cancelDuty(ctx, i));
 export const useCreateLeave = () =>
-  useWrite((ctx, i: { driverId: number; type: LeaveType; startDate: string; endDate: string; note?: string }) => svc.createLeave(ctx, i));
+  useWrite(
+    (
+      ctx,
+      i: {
+        driverId: number;
+        type: LeaveType;
+        startDate: string;
+        endDate: string;
+        note?: string;
+      },
+    ) => svc.createLeave(ctx, i),
+  );
 export const useCancelLeave = () => useWrite((ctx, id: number) => svc.cancelLeave(ctx, id));
 export const useResetHistory = () => useWrite((ctx, i: { confirm: string }) => svc.resetHistory(ctx, i));
 
@@ -130,7 +142,16 @@ export function useUsers(enabled: boolean) {
 }
 
 /** Kullanıcı işlemi + işlem kaydı. */
-function useUserWrite<I>(fn: (session: authApi.Session, input: I) => Promise<{ action: string; info?: Record<string, unknown>; session?: authApi.Session }>) {
+function useUserWrite<I>(
+  fn: (
+    session: authApi.Session,
+    input: I,
+  ) => Promise<{
+    action: string;
+    info?: Record<string, unknown>;
+    session?: authApi.Session;
+  }>,
+) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: I) => {
@@ -146,7 +167,11 @@ function useUserWrite<I>(fn: (session: authApi.Session, input: I) => Promise<{ a
   });
 }
 
-const userInfo = (u: authApi.UserInfo) => ({ username: u.username, fullName: u.fullName, role: u.role });
+const userInfo = (u: authApi.UserInfo) => ({
+  username: u.username,
+  fullName: u.fullName,
+  role: u.role,
+});
 
 export const useCreateUser = () =>
   useUserWrite(async (s, i: { username: string; fullName: string; password: string; role: Role }) => ({
@@ -159,7 +184,10 @@ export const useUpdateUser = () =>
     info: userInfo(await authApi.updateUser(writeStore('app'), s, id, i)),
   }));
 export const useRemoveUser = () =>
-  useUserWrite(async (s, id: string) => ({ action: 'USER_REMOVE', info: userInfo(await authApi.removeUser(writeStore('app'), s, id)) }));
+  useUserWrite(async (s, id: string) => ({
+    action: 'USER_REMOVE',
+    info: userInfo(await authApi.removeUser(writeStore('app'), s, id)),
+  }));
 export const useChangePassword = () =>
   useUserWrite(async (s, i: { currentPassword: string; newPassword: string }) => ({
     action: 'USER_PASSWORD_CHANGE',
@@ -168,7 +196,10 @@ export const useChangePassword = () =>
 export const useRotateTokens = () =>
   useUserWrite(async (s, i: { readToken: string; writeToken: string }) => {
     await checkTokens(i.readToken.trim(), i.writeToken.trim());
-    return { action: 'TOKENS_ROTATE', session: await authApi.rotateTokens(storeFor(i.writeToken.trim(), 'app'), s, i) };
+    return {
+      action: 'TOKENS_ROTATE',
+      session: await authApi.rotateTokens(storeFor(i.writeToken.trim(), 'app'), s, i),
+    };
   });
 
 /** Şoförler, halkadaki sıraya göre. */

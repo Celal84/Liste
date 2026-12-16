@@ -104,6 +104,28 @@ try {
   await admin2.close();
   check('aynı anda iki "Görev Ver": yalnızca biri kaydedildi, diğerine "sıra değişti" uyarısı');
 
+  // 5b) Görevden dönüş: görevdeki iki şoför "Döndü ✓" ile sıraya geri girer
+  await admin.reload();
+  await admin.getByTestId('current-driver').filter({ hasText: 'Ali Kaya' }).waitFor();
+  if ((await viewer.getByRole('button', { name: /görevden döndü/ }).count()) !== 0) throw new Error('İzleyici Döndü düğmesini görüyor');
+  for (let i = 0; i < 2; i++) {
+    const btn = admin.getByRole('button', { name: /görevden döndü/ });
+    await btn.first().waitFor();
+    const n = await btn.count();
+    await btn.first().click();
+    await admin.waitForFunction(
+      (k) =>
+        document.querySelectorAll('button').length > 0 &&
+        [...document.querySelectorAll('button')].filter((b) => (b.getAttribute('aria-label') ?? '').includes('görevden döndü')).length < k,
+      n,
+    );
+  }
+  const st = JSON.parse(server.data.readFile('veri', 'durum.json')!) as {
+    rotation: { onDuty?: unknown[] };
+  };
+  if ((st.rotation.onDuty ?? []).length !== 0) throw new Error('Dönüşten sonra görevde şoför kaldı');
+  check('görevden dönen şoförler "Döndü ✓" ile sıraya geri girdi (izleyicide düğme yok)');
+
   // 6) İzin: Ali bugün izinli → sıradan çıkar; çakışan izin reddedilir
   await admin.reload();
   await admin.getByTestId('current-driver').filter({ hasText: 'Ali Kaya' }).waitFor();
@@ -126,7 +148,10 @@ try {
   check('izinli şoför sıradan çıktı (sıra Ahmet\'e atladı), çakışan izin reddedildi, izleyici eşitlendi');
 
   // 6b) Şoför panosu: giriş yapmadan, ayrı bir tarayıcıda
-  const panoCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const panoCtx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+  });
   const pano = await panoCtx.newPage();
   await pano.goto(`${server.url}/#/pano`);
   await pano.getByTestId('pano-current').filter({ hasText: 'Ahmet Yılmaz' }).waitFor({ timeout: 30_000 });
@@ -134,6 +159,7 @@ try {
   const panoText = (await pano.textContent('body')) ?? '';
   if (/Raporlu|Havalimanı|Celal Yönetici/.test(panoText)) throw new Error('Panoda gizli bilgi görünüyor');
   if (server.gh.refs.has('veri') || !server.gh.readFile('pano', 'pano.json')) throw new Error('Pano yanlış yere yazıldı');
+  if (await pano.getByRole('link').count() || await pano.getByRole('textbox').count()) throw new Error('Panoda giriş bağlantısı veya kutusu var');
   check('şoför panosu girişsiz açıldı; izinli şoför "İzinde", not/rapor/yönetici adı yok');
 
   // 7) Manuel sıra değişikliği (neden zorunlu)
@@ -182,8 +208,15 @@ try {
   // 11) Ekran görüntüleri (masaüstü ve telefon)
   await admin.getByRole('link', { name: 'Ana Ekran' }).click();
   await admin.getByTestId('current-driver').waitFor();
-  await admin.screenshot({ path: `${OUT}/ana-ekran-masaustu.png`, fullPage: true });
-  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, storageState: await adminCtx.storageState() });
+  await admin.screenshot({
+    path: `${OUT}/ana-ekran-masaustu.png`,
+    fullPage: true,
+  });
+  const phone = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    storageState: await adminCtx.storageState(),
+  });
   const p = await phone.newPage();
   await p.goto(server.url);
   await p.getByTestId('current-driver').waitFor();

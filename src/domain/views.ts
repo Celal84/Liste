@@ -8,7 +8,14 @@ export interface QueueItem {
   driver: Pick<Driver, 'id' | 'fullName' | 'code' | 'orderIndex'>;
   status: DriverStatus;
   isCurrent: boolean;
-  leave: { id: number; type: LeaveType; startDate: string; endDate: string } | null;
+  leave: {
+    id: number;
+    type: LeaveType;
+    startDate: string;
+    endDate: string;
+  } | null;
+  /** Görevdeyse: görev kaydı ve başladığı an. */
+  duty: { id: number; since: string } | null;
 }
 
 export interface RotationView {
@@ -17,20 +24,40 @@ export interface RotationView {
   queue: QueueItem[];
 }
 
+/** Görevde olan şoförler. */
+export const onDutyIds = (state: State): Set<number> => new Set((state.rotation.onDuty ?? []).map((x) => x.driverId));
+
+/** Bugün sırada atlanacak şoförler: izinli/raporlu veya görevde. */
+export const unavailableIds = (state: State, today: string): Set<number> => new Set([...onLeaveDriverIds(state.leaves, today), ...onDutyIds(state)]);
+
 /** Sıradaki şoför ve ondan başlayan sıra listesi (pasifler gösterilmez). */
 export function rotationView(state: State, today: string): RotationView {
   const onLeave = onLeaveDriverIds(state.leaves, today);
-  const current = findCurrent(state.drivers, state.rotation.currentDriverId, onLeave);
+  const onDuty = onDutyIds(state);
+  const current = findCurrent(state.drivers, state.rotation.currentDriverId, new Set([...onLeave, ...onDuty]));
   const todaysLeaves = state.leaves.filter((l) => l.status === 'ACTIVE' && l.startDate <= today && today <= l.endDate);
   const queue = ringFrom(state.drivers, current?.id ?? state.rotation.currentDriverId)
     .filter((d) => d.active)
     .map((d): QueueItem => {
       const leave = todaysLeaves.find((l) => l.driverId === d.id);
       return {
-        driver: { id: d.id, fullName: d.fullName, code: d.code, orderIndex: d.orderIndex },
-        status: driverStatus(d, onLeave),
+        driver: {
+          id: d.id,
+          fullName: d.fullName,
+          code: d.code,
+          orderIndex: d.orderIndex,
+        },
+        status: driverStatus(d, onLeave, onDuty),
+        duty: ((x) => (x ? { id: x.dutyId, since: x.since } : null))(state.rotation.onDuty?.find((x) => x.driverId === d.id)),
         isCurrent: d.id === current?.id,
-        leave: leave ? { id: leave.id, type: leave.type, startDate: leave.startDate, endDate: leave.endDate } : null,
+        leave: leave
+          ? {
+              id: leave.id,
+              type: leave.type,
+              startDate: leave.startDate,
+              endDate: leave.endDate,
+            }
+          : null,
       };
     });
   return { today, current: queue.find((q) => q.isCurrent) ?? null, queue };
@@ -78,7 +105,12 @@ export interface Report {
   filter: ReportFilter;
   rows: Duty[];
   drivers: DriverStat[];
-  totals: { completed: number; cancelled: number; leaveDays: number; sickDays: number };
+  totals: {
+    completed: number;
+    cancelled: number;
+    leaveDays: number;
+    sickDays: number;
+  };
 }
 
 export function buildReport(drivers: readonly Driver[], duties: readonly Duty[], leaves: readonly Leave[], filter: ReportFilter): Report {
@@ -114,7 +146,12 @@ export function buildReport(drivers: readonly Driver[], duties: readonly Duty[],
     filter,
     rows,
     drivers: list,
-    totals: { completed: sum((s) => s.completed), cancelled: sum((s) => s.cancelled), leaveDays: sum((s) => s.leaveDays), sickDays: sum((s) => s.sickDays) },
+    totals: {
+      completed: sum((s) => s.completed),
+      cancelled: sum((s) => s.cancelled),
+      leaveDays: sum((s) => s.leaveDays),
+      sickDays: sum((s) => s.sickDays),
+    },
   };
 }
 

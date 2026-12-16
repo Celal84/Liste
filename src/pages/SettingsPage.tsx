@@ -180,8 +180,8 @@ function PasswordCard() {
         <Field label="Mevcut şifre">
           <input className="input" type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrent(e.target.value)} required />
         </Field>
-        <Field label="Yeni şifre" hint={`En az ${PASSWORD_MIN} karakter`}>
-          <input className="input" type="password" autoComplete="new-password" minLength={PASSWORD_MIN} value={newPassword} onChange={(e) => setNew(e.target.value)} required />
+        <Field label="Yeni şifre">
+          <input className="input" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNew(e.target.value)} required />
         </Field>
         <Field label="Yeni şifre (tekrar)">
           <input className="input" type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} required />
@@ -302,7 +302,7 @@ function UserModal({ user, onClose }: { user: UserInfo | null; onClose: () => vo
           <option value="ADMIN">Yönetici</option>
         </select>
       </Field>
-      <Field label={user ? 'Yeni şifre' : 'Şifre'} hint={`En az ${PASSWORD_MIN} karakter.${user ? ' Bilgiler şifreyle birlikte saklandığı için düzenlemede yeni şifre belirlenir.' : ''}`}>
+      <Field label={user ? 'Yeni şifre' : 'Şifre'} hint={user ? 'Bilgiler şifreyle birlikte saklandığı için düzenlemede yeni şifre belirlenir.' : undefined}>
         <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
       </Field>
       <ErrorBox error={mutation.error} />

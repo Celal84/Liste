@@ -1,10 +1,15 @@
 export const LEAVE_LABEL = { LEAVE: 'İzinli', SICK: 'Raporlu' } as const;
-export const DUTY_STATUS_LABEL = { COMPLETED: 'Tamamlandı', CANCELLED: 'İptal' } as const;
+export const DUTY_STATUS_LABEL = {
+  ACTIVE: 'Görevde',
+  COMPLETED: 'Tamamlandı',
+  CANCELLED: 'İptal',
+} as const;
 export const ROLE_LABEL = { ADMIN: 'Yönetici', VIEWER: 'İzleyici' } as const;
 
 export const AUDIT_LABEL: Record<string, string> = {
   DUTY_ASSIGN: 'Görev verildi',
   HISTORY_RESET: 'Geçmiş sıfırlandı',
+  DUTY_COMPLETE: 'Görev tamamlandı',
   DUTY_CANCEL: 'Görev iptal edildi',
   ROTATION_MANUAL_SET: 'Sıra elle değiştirildi',
   ROTATION_REORDER: 'Sıralama yeniden düzenlendi',

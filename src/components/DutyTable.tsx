@@ -28,7 +28,7 @@ export function DutyTable({ duties, drivers, action }: { duties: Duty[]; drivers
                 {driver?.fullName ?? d.driverName}
               </td>
               <td className="td">
-                <Badge tone={d.status === 'CANCELLED' ? 'red' : 'green'}>{DUTY_STATUS_LABEL[d.status]}</Badge>
+                <Badge tone={d.status === 'CANCELLED' ? 'red' : d.status === 'ACTIVE' ? 'blue' : 'green'}>{DUTY_STATUS_LABEL[d.status]}</Badge>
               </td>
               <td className="td whitespace-nowrap">{assignedByLabel(d)}</td>
               <td className="td max-w-64">

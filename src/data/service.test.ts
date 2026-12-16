@@ -22,7 +22,14 @@ async function current(store: GitStore, at = today) {
 /** Ekrandaki sıradaki şoföre görev verir (ekranı yeni okumuş bir kullanıcı gibi). */
 async function assign(ctx: svc.Ctx, note?: string) {
   const view = rotationView(await state(ctx.store), istanbulDate(ctx.now));
-  return (await svc.assignDuty(ctx, { expectedDriverId: view.current!.driver.id, note })).result;
+  const duty = (
+    await svc.assignDuty(ctx, {
+      expectedDriverId: view.current!.driver.id,
+      note,
+    })
+  ).result;
+  await svc.completeDuty(ctx, { id: duty.id, assignedAt: duty.assignedAt });
+  return duty;
 }
 const ids = async (store: GitStore) => (await state(store)).drivers.map((d) => d.id);
 
@@ -41,7 +48,9 @@ describe('kurulum ve yetki', () => {
 
   it('geçersiz anahtar anlamlı hata verir', async () => {
     const { storeFor } = await setupData(['Ali']);
-    await expect(storeFor('yanlis').getHead('veri')).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    await expect(storeFor('yanlis').getHead('veri')).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
+    });
   });
 });
 
@@ -54,13 +63,18 @@ describe('rotasyon ve görev verme', () => {
     expect(await current(read)).toBe('Burak');
     const all = await duties(read);
     expect(all).toHaveLength(4);
-    expect(all[3]).toMatchObject({ note: 'not 3', status: 'COMPLETED', assignedBy: ADMIN });
+    expect(all[3]).toMatchObject({
+      note: 'not 3',
+      status: 'COMPLETED',
+      assignedBy: ADMIN,
+    });
   });
 
   it('her işlem tek commit olarak yazılır ve commit mesajı açıklayıcıdır', async () => {
     const { ctx, gh } = await setupData(['Ali', 'Burak']);
     const before = gh.commits.size;
-    await assign(ctx);
+    const id = rotationView(await state(ctx.store), today).current!.driver.id;
+    await svc.assignDuty(ctx, { expectedDriverId: id });
     expect(gh.commits.size).toBe(before + 1);
     const head = gh.refs.get('veri')!;
     expect(gh.commits.get(head)!.message).toBe('Görev: Ali');
@@ -96,7 +110,15 @@ describe('rotasyon ve görev verme', () => {
     const [ali] = await ids(read);
     await Promise.all([
       svc.assignDuty({ ...ctx, store: storeFor('yaz-anahtari') }, { expectedDriverId: ali! }),
-      svc.createLeave({ ...ctx, store: storeFor('yaz-anahtari') }, { driverId: ali!, type: 'LEAVE', startDate: '2030-01-01', endDate: '2030-01-02' }),
+      svc.createLeave(
+        { ...ctx, store: storeFor('yaz-anahtari') },
+        {
+          driverId: ali!,
+          type: 'LEAVE',
+          startDate: '2030-01-01',
+          endDate: '2030-01-02',
+        },
+      ),
       svc.createDriver({ ...ctx, store: storeFor('yaz-anahtari') }, { fullName: 'Cem' }),
     ]);
     const s = await state(read);
@@ -134,7 +156,10 @@ describe('rotasyon ve görev verme', () => {
     const { ctx, read } = await setupData(['Ali', 'Burak', 'Cem']);
     const [, , cem] = await ids(read);
     await expect(svc.setCurrentDriver(ctx, { driverId: cem!, reason: '' })).rejects.toMatchObject({ code: 'VALIDATION' });
-    await svc.setCurrentDriver(ctx, { driverId: cem!, reason: 'Ali acil görevdeydi' });
+    await svc.setCurrentDriver(ctx, {
+      driverId: cem!,
+      reason: 'Ali acil görevdeydi',
+    });
     expect(await current(read)).toBe('Cem');
     const head = (await read.getHead('veri'))!;
     const log = (await read.readJson<AuditFile>(head, auditPath(istanbulMonth(new Date()))))!.entries.at(-1);
@@ -164,21 +189,36 @@ describe('izin / rapor', () => {
   it('izinli şoför rotasyondan çıkar, izin iptal edilince konumuna döner', async () => {
     const { ctx, read } = await setupData(['Ali', 'Burak', 'Cem']);
     const [, burak] = await ids(read);
-    const { result: leave } = await svc.createLeave(ctx, { driverId: burak!, type: 'SICK', startDate: today, endDate: addDays(today, 2) });
+    const { result: leave } = await svc.createLeave(ctx, {
+      driverId: burak!,
+      type: 'SICK',
+      startDate: today,
+      endDate: addDays(today, 2),
+    });
     const view = rotationView(await state(read), today);
-    expect(view.queue.find((q) => q.driver.fullName === 'Burak')).toMatchObject({ status: 'ON_LEAVE', leave: { type: 'SICK', endDate: addDays(today, 2) } });
+    expect(view.queue.find((q) => q.driver.fullName === 'Burak')).toMatchObject({
+      status: 'ON_LEAVE',
+      leave: { type: 'SICK', endDate: addDays(today, 2) },
+    });
     expect((await assign(ctx)).driverName).toBe('Ali');
     expect((await assign(ctx)).driverName).toBe('Cem');
     expect((await assign(ctx)).driverName).toBe('Ali');
     await svc.cancelLeave(ctx, leave.id);
     expect((await assign(ctx)).driverName).toBe('Burak');
-    await expect(svc.cancelLeave(ctx, leave.id)).rejects.toMatchObject({ code: 'ALREADY_CANCELLED' });
+    await expect(svc.cancelLeave(ctx, leave.id)).rejects.toMatchObject({
+      code: 'ALREADY_CANCELLED',
+    });
   });
 
   it('izin süresi bitince şoför kendiliğinden rotasyona döner', async () => {
     const { ctx, read } = await setupData(['Ali', 'Burak', 'Cem']);
     const [, burak] = await ids(read);
-    await svc.createLeave(ctx, { driverId: burak!, type: 'LEAVE', startDate: today, endDate: addDays(today, 2) });
+    await svc.createLeave(ctx, {
+      driverId: burak!,
+      type: 'LEAVE',
+      startDate: today,
+      endDate: addDays(today, 2),
+    });
     await assign(ctx); // Ali aldı, işaretçi Burak'ta
     expect(await current(read, today)).toBe('Cem');
     expect(await current(read, addDays(today, 3))).toBe('Burak');
@@ -187,7 +227,12 @@ describe('izin / rapor', () => {
   it('ileri tarihli izin bugünkü sırayı etkilemez', async () => {
     const { ctx, read } = await setupData(['Ali', 'Burak']);
     const [ali] = await ids(read);
-    await svc.createLeave(ctx, { driverId: ali!, type: 'LEAVE', startDate: addDays(today, 5), endDate: addDays(today, 6) });
+    await svc.createLeave(ctx, {
+      driverId: ali!,
+      type: 'LEAVE',
+      startDate: addDays(today, 5),
+      endDate: addDays(today, 6),
+    });
     expect(await current(read)).toBe('Ali');
   });
 
@@ -253,30 +298,61 @@ describe('geçmiş ve raporlar', () => {
     await assign(ctx);
     await assign(ctx);
     await assign(ctx);
-    await svc.createLeave(ctx, { driverId: burak!, type: 'SICK', startDate: addDays(today, 1), endDate: addDays(today, 10) });
+    await svc.createLeave(ctx, {
+      driverId: burak!,
+      type: 'SICK',
+      startDate: addDays(today, 1),
+      endDate: addDays(today, 10),
+    });
     const s = await state(read);
     const all = await duties(read);
 
-    const r = buildReport(s.drivers, all, s.leaves, { from: addDays(today, -1), to: addDays(today, 3) });
+    const r = buildReport(s.drivers, all, s.leaves, {
+      from: addDays(today, -1),
+      to: addDays(today, 3),
+    });
     expect(r.rows).toHaveLength(3);
-    expect(r.drivers.find((d) => d.driverId === ali)).toMatchObject({ completed: 2, leaveDays: 0 });
-    expect(r.drivers.find((d) => d.driverId === burak)).toMatchObject({ completed: 1, sickDays: 3 });
+    expect(r.drivers.find((d) => d.driverId === ali)).toMatchObject({
+      completed: 2,
+      leaveDays: 0,
+    });
+    expect(r.drivers.find((d) => d.driverId === burak)).toMatchObject({
+      completed: 1,
+      sickDays: 3,
+    });
     expect(r.totals).toMatchObject({ completed: 3, sickDays: 3 });
 
-    const onlyAli = buildReport(s.drivers, all, s.leaves, { from: today, to: today, driverId: ali });
+    const onlyAli = buildReport(s.drivers, all, s.leaves, {
+      from: today,
+      to: today,
+      driverId: ali,
+    });
     expect(onlyAli.rows).toHaveLength(2);
     expect(onlyAli.drivers).toHaveLength(1);
-    expect(buildReport(s.drivers, all, s.leaves, { from: addDays(today, -10), to: addDays(today, -5) }).rows).toHaveLength(0);
+    expect(
+      buildReport(s.drivers, all, s.leaves, {
+        from: addDays(today, -10),
+        to: addDays(today, -5),
+      }).rows,
+    ).toHaveLength(0);
   });
 
   it('işlem kayıtları kim, ne zaman, ne yaptı bilgisini tutar', async () => {
     const { ctx, read } = await setupData(['Ali']);
     const [ali] = await ids(read);
-    await svc.createLeave(ctx, { driverId: ali!, type: 'LEAVE', startDate: '2027-01-01', endDate: '2027-01-02' });
+    await svc.createLeave(ctx, {
+      driverId: ali!,
+      type: 'LEAVE',
+      startDate: '2027-01-01',
+      endDate: '2027-01-02',
+    });
     const head = (await read.getHead('veri'))!;
     const entries = (await read.listJson<AuditFile>(head, 'islemler/')).flatMap((f) => f.data.entries);
     expect(entries.map((e) => e.action)).toEqual(['SETUP', 'LEAVE_CREATE']);
-    expect(entries[1]).toMatchObject({ user: ADMIN, after: { driverName: 'Ali', type: 'LEAVE' } });
+    expect(entries[1]).toMatchObject({
+      user: ADMIN,
+      after: { driverName: 'Ali', type: 'LEAVE' },
+    });
     expect(Date.parse(entries[1]!.at)).not.toBeNaN();
   });
 });
@@ -289,7 +365,9 @@ describe('erişim denetimi', () => {
       code: 'NO_REPO_ACCESS',
       message: expect.stringContaining('Only select repositories'),
     });
-    await expect(storeFor('gecersiz').checkAccess()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    await expect(storeFor('gecersiz').checkAccess()).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
+    });
   });
 
   it('anahtar başka bir GitHub hesabına aitse bunu söyler', async () => {
@@ -307,9 +385,19 @@ describe('istatistikleri sıfırlama', () => {
     await assign(ctx);
     await assign(ctx);
     const s0 = await state(read);
-    await svc.createLeave(ctx, { driverId: s0.drivers[2]!.id, type: 'LEAVE', startDate: today, endDate: addDays(today, 3) });
+    await svc.createLeave(ctx, {
+      driverId: s0.drivers[2]!.id,
+      type: 'LEAVE',
+      startDate: today,
+      endDate: addDays(today, 3),
+    });
     const pastCtx = { ...ctx, now: new Date(Date.now() - 20 * 86_400_000) };
-    await svc.createLeave(pastCtx, { driverId: s0.drivers[0]!.id, type: 'SICK', startDate: addDays(today, -20), endDate: addDays(today, -18) });
+    await svc.createLeave(pastCtx, {
+      driverId: s0.drivers[0]!.id,
+      type: 'SICK',
+      startDate: addDays(today, -20),
+      endDate: addDays(today, -18),
+    });
 
     await expect(svc.resetHistory(ctx, { confirm: 'evet' })).rejects.toMatchObject({ code: 'VALIDATION' });
     const { result } = await svc.resetHistory(ctx, { confirm: 'sıfırla' });
@@ -325,5 +413,37 @@ describe('istatistikleri sıfırlama', () => {
     expect(audit.map((e) => e.action)).toEqual(['HISTORY_RESET']);
     // Sıfırlamadan sonra görev vermeye devam edilebilir
     expect((await assign(ctx)).driverName).toBe('Ali'); // Cem izinde, atlanır
+  });
+});
+
+describe('görevden dönüş', () => {
+  it('görevdeki şoför atlanır; dönüşte sıranın sonuna girer', async () => {
+    const { ctx } = await setupData(['Ali', 'Burak', 'Cem', 'Deniz']);
+    const v = rotationView(await state(ctx.store), today);
+    const ali = (await svc.assignDuty(ctx, { expectedDriverId: v.current!.driver.id })).result;
+    expect(ali.status).toBe('ACTIVE');
+    expect(await current(ctx.store)).toBe('Burak');
+    const v2 = rotationView(await state(ctx.store), today);
+    expect(v2.queue.find((q) => q.driver.fullName === 'Ali')?.status).toBe('ON_DUTY');
+    const burak = (await svc.assignDuty(ctx, { expectedDriverId: v2.current!.driver.id })).result;
+    // Burak önce döner: sıranın sonuna (Ali'nin arkasına değil, Deniz'in arkasına) girer
+    await svc.completeDuty(ctx, { id: burak.id, assignedAt: burak.assignedAt });
+    await svc.completeDuty(ctx, { id: ali.id, assignedAt: ali.assignedAt });
+    const order = rotationView(await state(ctx.store), today).queue.map((q) => q.driver.fullName);
+    expect(order).toEqual(['Cem', 'Deniz', 'Burak', 'Ali']);
+    expect((await duties(ctx.store)).every((d) => d.status === 'COMPLETED')).toBe(true);
+    await expect(svc.completeDuty(ctx, { id: ali.id, assignedAt: ali.assignedAt })).rejects.toMatchObject({ code: 'NOT_ACTIVE' });
+  });
+
+  it('görev iptal edilince şoför görevden çıkar', async () => {
+    const { ctx } = await setupData(['Ali', 'Burak']);
+    const v = rotationView(await state(ctx.store), today);
+    const ali = (await svc.assignDuty(ctx, { expectedDriverId: v.current!.driver.id })).result;
+    await svc.cancelDuty(ctx, {
+      id: ali.id,
+      assignedAt: ali.assignedAt,
+      reason: 'yanlış',
+    });
+    expect((await state(ctx.store)).rotation.onDuty ?? []).toEqual([]);
   });
 });

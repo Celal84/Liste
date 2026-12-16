@@ -21,6 +21,8 @@ export interface Pano {
   /** Bugün ve sonrası için iptal edilmemiş izinler (türü yok). */
   izinler: { soforId: number; baslangic: string; bitis: string }[];
   sonGorevler: { ad: string; zaman: string }[];
+  /** Görevde olan (dönüşü beklenen) şoförler. */
+  gorevde?: number[];
 }
 
 export function buildPano(state: State, duties: readonly Duty[], veriSurumu: string, today: string, now: Date): Pano {
@@ -31,11 +33,20 @@ export function buildPano(state: State, duties: readonly Duty[], veriSurumu: str
     veriSurumu,
     guncellendi: now.toISOString(),
     siradakiId: state.rotation.currentDriverId,
-    soforler: active.map((d) => ({ id: d.id, ad: d.fullName, sira: d.orderIndex })),
+    soforler: active.map((d) => ({
+      id: d.id,
+      ad: d.fullName,
+      sira: d.orderIndex,
+    })),
     izinler: state.leaves
       // Dünü de tut: pano bir gün güncellenmese bile bugünü doğru gösterir.
       .filter((l) => l.status === 'ACTIVE' && ids.has(l.driverId) && l.endDate >= addDays(today, -1))
-      .map((l) => ({ soforId: l.driverId, baslangic: l.startDate, bitis: l.endDate })),
+      .map((l) => ({
+        soforId: l.driverId,
+        baslangic: l.startDate,
+        bitis: l.endDate,
+      })),
+    gorevde: (state.rotation.onDuty ?? []).map((x) => x.driverId).filter((id) => ids.has(id)),
     sonGorevler: duties
       .filter((d) => d.status !== 'CANCELLED')
       .sort((a, b) => b.assignedAt.localeCompare(a.assignedAt))
@@ -52,7 +63,14 @@ export function panoRotation(pano: Pano, today: string): RotationView {
     drivers: pano.soforler.map((s) => ({
       id: s.id, fullName: s.ad, phone: null, code: null, active: true, orderIndex: s.sira, createdAt: at, updatedAt: at,
     })),
-    rotation: { currentDriverId: pano.siradakiId },
+    rotation: {
+      currentDriverId: pano.siradakiId,
+      onDuty: (pano.gorevde ?? []).map((driverId) => ({
+        driverId,
+        dutyId: 0,
+        since: at,
+      })),
+    },
     leaves: pano.izinler.map(
       (l, i): Leave => ({
         id: i + 1, driverId: l.soforId, type: 'LEAVE', startDate: l.baslangic, endDate: l.bitis, note: null,

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { Badge, Card, Empty, Loading } from "../components/ui";
 import { fetchPano } from "../data/pano";
 import { panoRotation, type Pano } from "../domain/pano";
@@ -69,12 +68,6 @@ export function PanoPage() {
         <div className="mx-auto max-w-md space-y-2 px-4 py-3">
           <div className="flex items-center justify-between gap-3">
             <div className="font-semibold">Şoför Sıra Panosu</div>
-            <Link
-              to="/"
-              className="whitespace-nowrap rounded-lg border border-white/30 px-2.5 py-1 text-xs font-medium hover:bg-white/10"
-            >
-              Yönetici girişi
-            </Link>
           </div>
           <div className="flex items-center justify-between gap-3">
             <div className="text-xs text-brand-100">
@@ -163,6 +156,8 @@ function PanoBody({ pano, today }: { pano: Pano; today: string }) {
           <Empty>Listede şoför yok.</Empty>
         ) : (
           <ol className="divide-y divide-slate-100">
+                ) : q.status === 'ON_DUTY' ? (
+                  <Badge tone="blue">Görevde</Badge>
             {queue.map((q, i) => (
               <li
                 key={q.driver.id}
