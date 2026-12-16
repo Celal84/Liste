@@ -1,4 +1,4 @@
-import { cloneElement, useEffect, useId, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react';
+import { cloneElement, useEffect, useId, useLayoutEffect, useRef, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react';
 import { errorMessage } from '../lib/errors';
 import type { DriverStatus } from '../domain/model';
 
@@ -173,9 +173,30 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
 }
 
 export function Table({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLTableElement>(null);
+  // Telefonda tablo satırları kart olarak gösterilir; her hücreye sütun adını etiket olarak yaz.
+  useLayoutEffect(() => {
+    const table = ref.current;
+    if (!table) return;
+    const label = () => {
+      const heads = Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent?.trim() ?? '');
+      table.querySelectorAll('tbody tr').forEach((tr) =>
+        Array.from(tr.children).forEach((td, i) => {
+          const l = heads[i] ?? '';
+          if (td.getAttribute('data-label') !== l) td.setAttribute('data-label', l);
+        }),
+      );
+    };
+    label();
+    const mo = new MutationObserver(label);
+    mo.observe(table, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, []);
   return (
-    <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-slate-200">{children}</table>
+    <div className="sm:overflow-x-auto">
+      <table ref={ref} className="table-stack min-w-full divide-y divide-slate-200">
+        {children}
+      </table>
     </div>
   );
 }

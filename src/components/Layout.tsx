@@ -30,7 +30,7 @@ function SyncStatus() {
     : null;
   const ok = !error && ago !== null && ago < 30;
   return (
-    <div className="flex items-center gap-1.5 text-xs text-brand-100">
+    <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-brand-100">
       <span
         className={`inline-block h-2 w-2 shrink-0 rounded-full ${ok ? "bg-emerald-400" : "bg-amber-400"}`}
       />
@@ -87,12 +87,11 @@ export function Layout() {
             <SyncStatus />
           </div>
           <div className="flex items-center gap-3 text-sm">
-            <div className="text-right leading-tight">
+            <div className="hidden text-right leading-tight sm:block">
               <div className="hidden font-medium sm:block">
                 {user?.fullName}
               </div>
               <div className="text-xs text-brand-100">
-                <span className="sm:hidden">{user?.fullName.split(" ")[0]} · </span>
                 {user ? ROLE_LABEL[user.role] : ""}
               </div>
             </div>

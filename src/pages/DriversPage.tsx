@@ -75,7 +75,7 @@ export function DriversPage() {
                 <li key={d.id} className="flex items-center gap-3 px-4 py-3">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-600">{i + 1}</span>
                   <div className="min-w-0 flex-1">
-                    <div className={`truncate font-medium ${d.active ? 'text-slate-900' : 'text-slate-400'}`}>{d.fullName}</div>
+                    <div className={`break-words font-medium ${d.active ? 'text-slate-900' : 'text-slate-400'}`}>{d.fullName}</div>
                   </div>
                   {!d.active && <Badge tone="slate">Pasif</Badge>}
                   {isAdmin &&

@@ -45,7 +45,7 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
         <span>
           <span className="text-sm font-semibold text-slate-900">{title}</span>
-          {subtitle && <span className="ml-2 text-sm text-slate-500">{subtitle}</span>}
+          {subtitle && <span className="block text-sm text-slate-500 sm:ml-2 sm:inline">{subtitle}</span>}
         </span>
         <span aria-hidden className="text-slate-400 transition group-open:rotate-90">›</span>
       </summary>

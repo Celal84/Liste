@@ -1,3 +1,4 @@
+import { nameSize } from './PanoPage';
 import { useState } from 'react';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Loading, Modal, StatusBadge } from '../components/ui';
 import { useIsAdmin, useSession } from '../data/session';
@@ -27,7 +28,7 @@ export function HomePage() {
           <div className="text-sm font-medium uppercase tracking-widest text-brand-200">Sıradaki Şoför</div>
           {current ? (
             <>
-              <div className="mt-2 break-words text-4xl font-bold leading-tight sm:text-6xl" data-testid="current-driver">
+              <div className={`mt-2 font-bold leading-tight [overflow-wrap:anywhere] ${nameSize(current.driver.fullName)}`} data-testid="current-driver">
                 {current.driver.fullName}
               </div>
               {waiting[0] && <div className="mt-4 text-sm text-brand-100">Ondan sonra: {waiting[0].driver.fullName}</div>}
@@ -117,7 +118,7 @@ function QueueRow({ item, position }: { item: QueueItem; position: number }) {
         {position}
       </span>
       <div className="min-w-0 flex-1">
-        <div className={`truncate font-medium ${item.status === 'ELIGIBLE' ? 'text-slate-900' : 'text-slate-400'}`}>{item.driver.fullName}</div>
+        <div className={`break-words font-medium ${item.status === 'ELIGIBLE' ? 'text-slate-900' : 'text-slate-400'}`}>{item.driver.fullName}</div>
         {item.leave && (
           <div className="text-xs text-slate-500">
             {formatDate(item.leave.startDate)} – {formatDate(item.leave.endDate)} (dahil)

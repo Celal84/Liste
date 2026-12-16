@@ -8,6 +8,12 @@ import { addDays, formatDate, formatDateTime, istanbulDate } from "../lib/time";
 const POLL_MS = 15_000;
 
 /** Giriş gerektirmeyen, yalnızca okunur şoför panosu. */
+/** Uzun isimler kelime ortasından bölünmesin: en uzun kelimeye göre yazı boyutu. */
+export function nameSize(name: string): string {
+  const longest = Math.max(...name.split(/\s+/).map((w) => w.length));
+  return longest > 13 ? 'text-2xl sm:text-3xl' : longest > 10 ? 'text-3xl sm:text-4xl' : 'text-4xl sm:text-5xl';
+}
+
 export function PanoPage() {
   const [pano, setPano] = useState<Pano | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
@@ -60,16 +66,27 @@ export function PanoPage() {
   return (
     <div className="min-h-full bg-slate-100">
       <header className="bg-brand-800 text-white">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
-          <div>
+        <div className="mx-auto max-w-md space-y-2 px-4 py-3">
+          <div className="flex items-center justify-between gap-3">
             <div className="font-semibold">Şoför Sıra Panosu</div>
-            <div className="text-xs text-brand-100">
-              {checkedAt
-                ? `Son yenileme: ${formatDateTime(checkedAt)}`
-                : "Yükleniyor…"}
-            </div>
+            <Link
+              to="/"
+              className="whitespace-nowrap rounded-lg border border-white/30 px-2.5 py-1 text-xs font-medium hover:bg-white/10"
+            >
+              Yönetici girişi
+            </Link>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-3">
+            <div className="text-xs text-brand-100">
+              {checkedAt ? (
+                <>
+                  Son yenileme:{" "}
+                  <span className="whitespace-nowrap">{formatDateTime(checkedAt)}</span>
+                </>
+              ) : (
+                "Yükleniyor…"
+              )}
+            </div>
             <button
               type="button"
               disabled={busy}
@@ -78,20 +95,14 @@ export function PanoPage() {
                 await refreshRef.current();
                 setBusy(false);
               }}
-              className="inline-flex min-w-[7.5rem] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-800 shadow-sm hover:bg-brand-50 disabled:opacity-60"
+              className="inline-flex min-w-[7.5rem] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-800 shadow-sm hover:bg-brand-50 disabled:opacity-60"
             >
               {busy ? "Yenileniyor…" : "↻ Yenile"}
             </button>
-            <Link
-              to="/"
-              className="whitespace-nowrap rounded-lg border border-white/30 px-2.5 py-1.5 text-xs font-medium hover:bg-white/10"
-            >
-              Yönetici girişi
-            </Link>
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl space-y-5 px-4 py-5">
+      <main className="mx-auto max-w-md space-y-5 px-4 py-5">
         {error && (!checkedAt || Date.now() - checkedAt.getTime() > 45_000) && (
           <div
             role="alert"
@@ -127,7 +138,7 @@ function PanoBody({ pano, today }: { pano: Pano; today: string }) {
           {current ? (
             <>
               <div
-                className="mt-2 break-words text-4xl font-bold leading-tight sm:text-6xl"
+                className={`mt-2 font-bold leading-tight [overflow-wrap:anywhere] ${nameSize(current.driver.fullName)}`}
                 data-testid="pano-current"
               >
                 {current.driver.fullName}
@@ -168,7 +179,7 @@ function PanoBody({ pano, today }: { pano: Pano; today: string }) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <div
-                    className={`truncate font-medium ${q.status === "ELIGIBLE" ? "text-slate-900" : "text-slate-400"}`}
+                    className={`break-words font-medium ${q.status === "ELIGIBLE" ? "text-slate-900" : "text-slate-400"}`}
                   >
                     {q.driver.fullName}
                   </div>

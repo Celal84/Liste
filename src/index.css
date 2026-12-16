@@ -30,6 +30,53 @@ body {
   overscroll-behavior-y: none;
 }
 
+/* Telefonda tablolar: her satır bir kart, her hücre "Etiket  Değer" satırı */
+@media (max-width: 639.98px) {
+  .table-stack thead {
+    display: none;
+  }
+  .table-stack,
+  .table-stack tbody,
+  .table-stack tr {
+    display: block;
+    width: 100%;
+  }
+  .table-stack tr {
+    padding: 0.75rem 1rem;
+  }
+  .table-stack tbody tr + tr {
+    border-top: 1px solid var(--color-slate-100);
+  }
+  .table-stack td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    max-width: none;
+    padding: 0.2rem 0;
+    text-align: right;
+    white-space: normal;
+  }
+  .table-stack td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-slate-500);
+    text-align: left;
+    padding-top: 0.1rem;
+  }
+  .table-stack td[data-label='']::before {
+    content: none;
+  }
+  .table-stack td[data-label=''] {
+    justify-content: flex-end;
+  }
+  .table-stack td:empty {
+    display: none;
+  }
+}
+
 @layer components {
   .input {
     @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 disabled:bg-slate-100;
