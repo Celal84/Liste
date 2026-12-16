@@ -50,7 +50,7 @@ describe('giriş ve şifreleme', () => {
 
   it('kısa şifre ve geçersiz kullanıcı adı reddedilir', async () => {
     const { write, session } = await setupAuth();
-    await expect(auth.addUser(write, session, { username: 'ali', fullName: 'Ali', role: 'VIEWER', password: 'kisa' })).rejects.toMatchObject({ code: 'WEAK_PASSWORD' });
+    await expect(auth.addUser(write, session, { username: 'ali', fullName: 'Ali', role: 'VIEWER', password: '' })).rejects.toMatchObject({ code: 'WEAK_PASSWORD' });
     await expect(auth.addUser(write, session, { username: 'a b', fullName: 'Ali', role: 'VIEWER', password: 'yeterince-uzun-1' })).rejects.toMatchObject({ code: 'BAD_USERNAME' });
   });
 

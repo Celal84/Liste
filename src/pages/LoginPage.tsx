@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Button, ErrorBox, Field, Loading } from '../components/ui';
 import { config } from '../config';
-import { createAuthFile, fetchPublishedAuth, PASSWORD_MIN, unlock, type AuthFile } from '../data/auth';
+import { createAuthFile, fetchPublishedAuth, unlock, type AuthFile } from '../data/auth';
 import { initializeData } from '../data/service';
 import { checkTokens, refreshHead, storeFor, useSession } from '../data/session';
 import { DomainError } from '../domain/model';
@@ -182,8 +182,8 @@ function SetupForm() {
           <Field label="Ad soyad">
             <input className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
           </Field>
-          <Field label="Şifre" hint={`En az ${PASSWORD_MIN} karakter`}>
-            <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={PASSWORD_MIN} required />
+          <Field label="Şifre">
+            <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
           </Field>
           <Field label="Şifre (tekrar)">
             <input className="input" type="password" value={repeat} onChange={(e) => setRepeat(e.target.value)} autoComplete="new-password" required />

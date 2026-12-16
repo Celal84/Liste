@@ -76,8 +76,8 @@ diğerine "Sıra değişti" uyarısı çıkar ve ekranı güncellenir.
   (yani uygulamaya giriş yapanlar) okuyabilir.
 - **Güvenlik şifre gücüne bağlıdır.** `auth.json` herkese açık bir adreste durur; içindeki
   kayıtlar güçlü bir anahtar türetme (PBKDF2, 600.000 tur) ile şifrelenmiştir, ama kısa
-  şifreler yine de tahmin edilebilir. Şifreler en az 12 karakter olmalıdır; uzun ve
-  rastgele şifre kullanın.
+  şifreler yine de tahmin edilebilir. Uygulama şifre uzunluğu için sınır koymaz; kısa
+  şifre seçmek, anahtarların ele geçirilme riskini artırır.
 - **Birinin erişimini kesin olarak kesmek:** kullanıcıyı kaldırmak açık oturumunu en geç bir
   dakikada kapatır. Kişinin anahtarları başka bir yere kopyalamış olma ihtimaline karşı
   ardından *Ayarlar → GitHub Erişim Anahtarları*'ndan yeni anahtar girin ve eskilerini

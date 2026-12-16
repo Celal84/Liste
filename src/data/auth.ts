@@ -16,7 +16,8 @@ import type { GitStore } from '../github/store';
 import { deriveKey, importKey, KDF_ITERATIONS, open, randomBase64, seal, userIdFor, normalizeUsername, type Sealed } from '../lib/crypto';
 
 export const LIMITS: Record<Role, number> = { ADMIN: 3, VIEWER: 7 };
-export const PASSWORD_MIN = 12;
+/** Şifre uzunluğu sınırı yok (yalnızca boş olamaz); kullanıcı isteği. */
+export const PASSWORD_MIN = 1;
 export const USERNAME_RE = /^[a-z0-9._-]{3,50}$/;
 
 export interface AuthFile {
@@ -66,7 +67,7 @@ export interface Session {
 const BAD_LOGIN = () => new DomainError('BAD_LOGIN', 'Kullanıcı adı veya şifre hatalı.');
 
 export function validatePassword(password: string): void {
-  if (password.length < PASSWORD_MIN) throw new DomainError('WEAK_PASSWORD', `Şifre en az ${PASSWORD_MIN} karakter olmalıdır.`);
+  if (password.length < PASSWORD_MIN) throw new DomainError('WEAK_PASSWORD', 'Şifre boş olamaz.');
 }
 
 function validateUser(input: { username: string; fullName: string; password: string }): void {

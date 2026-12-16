@@ -134,6 +134,7 @@ try {
   const panoText = (await pano.textContent('body')) ?? '';
   if (/Raporlu|Havalimanı|Celal Yönetici/.test(panoText)) throw new Error('Panoda gizli bilgi görünüyor');
   if (server.gh.refs.has('veri') || !server.gh.readFile('pano', 'pano.json')) throw new Error('Pano yanlış yere yazıldı');
+  if (await pano.getByRole('link').count() || await pano.getByRole('textbox').count()) throw new Error('Panoda giriş bağlantısı veya kutusu var');
   check('şoför panosu girişsiz açıldı; izinli şoför "İzinde", not/rapor/yönetici adı yok');
 
   // 7) Manuel sıra değişikliği (neden zorunlu)
