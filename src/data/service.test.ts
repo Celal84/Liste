@@ -300,3 +300,30 @@ describe('erişim denetimi', () => {
     });
   });
 });
+
+describe('istatistikleri sıfırlama', () => {
+  it('görev geçmişini ve bitmiş izinleri temizler; şoförler, sıra ve süren izinler korunur', async () => {
+    const { ctx, read } = await setupData(['Ali', 'Burak', 'Cem']);
+    await assign(ctx);
+    await assign(ctx);
+    const s0 = await state(read);
+    await svc.createLeave(ctx, { driverId: s0.drivers[2]!.id, type: 'LEAVE', startDate: today, endDate: addDays(today, 3) });
+    const pastCtx = { ...ctx, now: new Date(Date.now() - 20 * 86_400_000) };
+    await svc.createLeave(pastCtx, { driverId: s0.drivers[0]!.id, type: 'SICK', startDate: addDays(today, -20), endDate: addDays(today, -18) });
+
+    await expect(svc.resetHistory(ctx, { confirm: 'evet' })).rejects.toMatchObject({ code: 'VALIDATION' });
+    const { result } = await svc.resetHistory(ctx, { confirm: 'sıfırla' });
+    expect(result).toEqual({ duties: 2, leaves: 1 });
+
+    const s = await state(read);
+    expect(await duties(read)).toHaveLength(0);
+    expect(s.drivers.map((d) => d.fullName)).toEqual(['Ali', 'Burak', 'Cem']);
+    expect(s.rotation.currentDriverId).toBe(s0.rotation.currentDriverId);
+    expect(s.leaves.map((l) => l.driverId)).toEqual([s0.drivers[2]!.id]);
+    const head = (await read.getHead(config.dataBranch))!;
+    const audit = (await read.listJson<AuditFile>(head, 'islemler/')).flatMap((f) => f.data.entries);
+    expect(audit.map((e) => e.action)).toEqual(['HISTORY_RESET']);
+    // Sıfırlamadan sonra görev vermeye devam edilebilir
+    expect((await assign(ctx)).driverName).toBe('Ali'); // Cem izinde, atlanır
+  });
+});

@@ -19,6 +19,8 @@ export interface Tx {
   readonly head: string;
   read<T>(path: string): Promise<T | null>;
   write(path: string, value: unknown): void;
+  /** İşlemin dayandığı commit'teki (ve bu işlemde yazılan) dosya yolları. */
+  list(prefix: string): Promise<string[]>;
   setMessage(message: string): void;
 }
 
@@ -111,6 +113,10 @@ export class GitStore {
         head,
         read: async <T>(path: string) => (writes.has(path) ? (structuredClone(writes.get(path)) as T) : this.readJson<T>(head, path)),
         write: (path, value) => void writes.set(path, structuredClone(value)),
+        list: async (prefix) => {
+          const paths = new Set([...(await this.files(head)).keys(), ...writes.keys()]);
+          return [...paths].filter((p) => p.startsWith(prefix)).sort();
+        },
         setMessage: (m) => void (message = m),
       };
       const result = await fn(tx);

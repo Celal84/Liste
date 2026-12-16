@@ -4,6 +4,7 @@ export const ROLE_LABEL = { ADMIN: 'Yönetici', VIEWER: 'İzleyici' } as const;
 
 export const AUDIT_LABEL: Record<string, string> = {
   DUTY_ASSIGN: 'Görev verildi',
+  HISTORY_RESET: 'Geçmiş sıfırlandı',
   DUTY_CANCEL: 'Görev iptal edildi',
   ROTATION_MANUAL_SET: 'Sıra elle değiştirildi',
   ROTATION_REORDER: 'Sıralama yeniden düzenlendi',

@@ -342,6 +342,38 @@ export async function cancelLeave(ctx: Ctx, id: number) {
   });
 }
 
+/**
+ * İstatistikleri sıfırlar: görev geçmişini, işlem kayıtlarını ve bitmiş/iptal izinleri temizler.
+ * Şoförler, sıra, kullanıcılar ve ayarlar korunur; süren ve ileri tarihli izinler kalır.
+ * Eski veriler özel deponun git geçmişinde durmaya devam eder (gerekirse geri alınabilir).
+ */
+export async function resetHistory(ctx: Ctx, input: { confirm: string }) {
+  if (input.confirm.trim().toLocaleUpperCase('tr-TR') !== 'SIFIRLA') {
+    throw new DomainError('VALIDATION', 'Onaylamak için kutuya SIFIRLA yazın.');
+  }
+  return run(ctx, async (tx, now) => {
+    const state = await loadState(tx);
+    const today = istanbulDate(now);
+    let duties = 0;
+    for (const path of await tx.list('gorevler/')) {
+      const file = await tx.read<DutyFile>(path);
+      duties += file?.duties.length ?? 0;
+      tx.write(path, { duties: [] } satisfies DutyFile);
+    }
+    for (const path of await tx.list('islemler/')) tx.write(path, { entries: [] } satisfies AuditFile);
+    const leavesBefore = state.leaves.length;
+    state.leaves = state.leaves.filter((l) => l.status === 'ACTIVE' && l.endDate >= today);
+    tx.write(STATE_PATH, state);
+    await audit(tx, ctx, now, {
+      action: 'HISTORY_RESET',
+      entity: 'State',
+      after: { silinenGorev: duties, silinenIzin: leavesBefore - state.leaves.length },
+    });
+    tx.setMessage('Geçmiş sıfırlandı');
+    return { duties, leaves: leavesBefore - state.leaves.length };
+  });
+}
+
 /** Kullanıcı yönetimi gibi veri dalı dışındaki işlemleri de işlem kayıtlarına yazar. */
 export async function recordAudit(ctx: Ctx, entry: { action: string; entity: string; before?: Record<string, unknown> | null; after?: Record<string, unknown> | null }) {
   return run(ctx, async (tx, now) => {
