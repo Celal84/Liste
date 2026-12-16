@@ -55,7 +55,7 @@ function SyncStatus() {
           await qc.invalidateQueries();
           setBusy(false);
         }}
-        className="ml-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-3.5 py-1.5 text-sm font-semibold text-brand-800 shadow-sm hover:bg-brand-50 disabled:opacity-60"
+        className="ml-2 inline-flex min-w-[7.5rem] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-3.5 py-1.5 text-sm font-semibold text-brand-800 shadow-sm hover:bg-brand-50 disabled:opacity-60"
       >
         {busy ? "Yenileniyor…" : "↻ Yenile"}
       </button>
@@ -66,8 +66,11 @@ function SyncStatus() {
 export function Layout() {
   const user = useSession((s) => s.session);
   const logout = useSession((s) => s.logout);
-  const { error, missing } = useSync();
+  const { error, missing, lastSync } = useSync();
   useLiveSync();
+  // Tek seferlik ağ hıçkırıklarında uyarı bandı açılıp kapanıp sayfayı oynatmasın:
+  // genel bağlantı uyarısı ancak 30 sn'den uzun süren sorunda görünür.
+  const staleError = error != null && (lastSync === null || Date.now() - lastSync > 30_000);
 
   const tokenProblem =
     error instanceof GitHubError &&
@@ -128,7 +131,7 @@ export function Layout() {
           </ul>
         </nav>
       </header>
-      {(tokenProblem || missing || error != null) && (
+      {(tokenProblem || missing || staleError) && (
         <div role="alert" className="border-b border-amber-200 bg-amber-50">
           <div className="mx-auto max-w-5xl px-4 py-2.5 text-sm text-amber-900">
             {missing ? (

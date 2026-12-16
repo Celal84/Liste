@@ -46,7 +46,11 @@ export function HomePage() {
             </Button>
           </div>
         )}
-        {flash && <div className="border-t border-emerald-200 bg-emerald-50 px-5 py-2.5 text-center text-sm text-emerald-800">{flash}</div>}
+        {flash && (
+          <div role="status" className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
+            <div className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-medium text-white shadow-lg">{flash}</div>
+          </div>
+        )}
         {!current && (
           <div className="border-t border-slate-200 px-5 py-3 text-center text-sm text-slate-500">
             {queue.length === 0 ? 'Henüz aktif şoför yok. Şoförler sekmesinden ekleyin.' : 'Tüm aktif şoförler bugün izinli veya raporlu.'}
