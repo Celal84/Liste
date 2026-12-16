@@ -78,7 +78,7 @@ export function PanoPage() {
                 await refreshRef.current();
                 setBusy(false);
               }}
-              className="whitespace-nowrap rounded-lg border border-white/30 px-2.5 py-1.5 text-xs font-medium hover:bg-white/10 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-800 shadow-sm hover:bg-brand-50 disabled:opacity-60"
             >
               {busy ? "Yenileniyor…" : "↻ Yenile"}
             </button>
