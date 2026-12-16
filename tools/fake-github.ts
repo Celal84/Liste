@@ -38,6 +38,8 @@ export class FakeGitHub {
   readonly calls: string[] = [];
   /** Anahtar → sahibi olan hesap (GET /user). Verilmezse depo sahibi. */
   readonly logins: Record<string, string> = {};
+  /** Herkese açık depo: anahtarsız GET istekleri okunabilir. */
+  public = false;
 
   readonly owner: string;
   readonly repo: string;
@@ -109,8 +111,9 @@ export class FakeGitHub {
     const path = pathname.slice(prefix.length);
 
     const auth = req.headers['authorization'] ?? '';
-    const access = this.tokens[auth.replace(/^(Bearer|token)\s+/i, '')];
-    if (!access) return fail(401, 'Bad credentials');
+    const anonymous = !auth;
+    const access = anonymous ? (this.public && req.method === 'GET' ? 'read' : undefined) : this.tokens[auth.replace(/^(Bearer|token)\s+/i, '')];
+    if (!access) return anonymous ? fail(404, 'Not Found') : fail(401, 'Bad credentials');
     // Geçerli ama bu depoyu kapsamayan anahtar: GitHub özel depoyu "yok" gösterir.
     if (access === 'none') return fail(404, 'Not Found');
     const write = req.method !== 'GET';
@@ -127,6 +130,16 @@ export class FakeGitHub {
 
     if (req.method === 'GET' && path === '') {
       return json(200, { full_name: `${this.owner}/${this.repo}`, private: true, default_branch: 'main' });
+    }
+    if (req.method === 'GET' && (m = path.match(/^\/contents\/(.+)$/))) {
+      // Ham içerik (Accept: application/vnd.github.raw+json), ETag = blob sha.
+      const ref = new URLSearchParams(query).get('ref') ?? 'main';
+      const head = this.refs.get(ref);
+      const blob = head ? this.trees.get(this.commits.get(head)!.tree)!.get(decodeURIComponent(m[1]!)) : undefined;
+      if (!blob) return fail(404, 'Not Found');
+      const etag = `"${blob}"`;
+      if (req.headers['if-none-match'] === etag) return { status: 304, headers: { ETag: etag }, body: '' };
+      return { status: 200, headers: { 'Content-Type': 'application/vnd.github.raw+json', ETag: etag }, body: this.blobs.get(blob)! };
     }
     if (req.method === 'GET' && (m = path.match(/^\/git\/ref\/heads\/(.+)$/))) {
       const sha = this.refs.get(m[1]!);

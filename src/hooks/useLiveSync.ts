@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { config } from '../config';
 import { refreshSession, type AuthFile } from '../data/auth';
-import { readStore, useSession, useSync } from '../data/session';
+import { publishPano } from '../data/pano';
+import { readStore, useSession, useSync, writeStore } from '../data/session';
 
 const AUTH_CHECK_MS = 60_000;
 
@@ -25,6 +26,21 @@ export function useLiveSync(): void {
     let lastAuthCheck = 0;
     const sync = useSync.getState().set;
 
+    // Açık bir yönetici ekranı, herkese açık şoför panosunu kayıtların son hâliyle tutar.
+    // Yazan yönetici kendi yazdığını hemen yayınlar; başka bir yöneticinin yazdığını ise
+    // bir sonraki yoklamada görür ve gerekirse yayınlar (pano zaten günceldeyse yazılmaz).
+    let panoFor: string | null = null;
+    async function syncPano() {
+      const head = useSync.getState().head;
+      if (!head || head === panoFor || !useSession.getState().session?.writeToken) return;
+      try {
+        await publishPano(readStore('data'), writeStore('app'), head);
+        panoFor = head;
+      } catch (e) {
+        console.warn('Pano güncellenemedi; bir sonraki yoklamada yeniden denenecek.', e);
+      }
+    }
+
     async function checkAuth() {
       const store = readStore('app');
       const poll = await store.pollHead(config.authBranch, authEtag);
@@ -47,6 +63,7 @@ export function useLiveSync(): void {
             sync({ head: poll.sha, missing: poll.sha === null });
           }
           sync({ lastSync: Date.now(), error: null });
+          await syncPano();
           if (Date.now() - lastAuthCheck > AUTH_CHECK_MS) {
             lastAuthCheck = Date.now();
             await checkAuth();

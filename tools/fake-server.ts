@@ -28,6 +28,7 @@ export function startFakeServer(port = Number(process.env.PORT ?? 4010), root = 
   // Uygulama deposu (kod + public/auth.json) ve özel kayıt deposu.
   const gh = new FakeGitHub('Celal84', 'Liste', { ...tokens });
   const data = new FakeGitHub('Celal84', 'Liste-veri', { ...tokens });
+  gh.public = true; // kod deposu herkese açık, kayıt deposu özel
   const cors = {
     'access-control-allow-origin': '*',
     'access-control-allow-headers': 'authorization, content-type, if-none-match, accept, x-github-api-version',

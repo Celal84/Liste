@@ -81,6 +81,13 @@ function LoginForm({ auth }: { auth: AuthFile }) {
         <Button type="submit" className="w-full" disabled={busy}>
           {busy ? 'Giriş yapılıyor…' : 'Giriş Yap'}
         </Button>
+        <p className="text-center text-sm text-slate-600">
+          Şoför misiniz?{' '}
+          <a href="#/pano" className="font-medium text-brand-600 underline">
+            Sıra panosunu görün
+          </a>{' '}
+          (giriş gerekmez)
+        </p>
       </Shell>
     </form>
   );
