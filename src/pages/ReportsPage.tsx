@@ -63,7 +63,7 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
         }
       />
       <Card>
-        <Filters value={filter} onChange={setFilter} />
+        <Filters value={filter} onChange={setFilter} allowAll={false} />
         {!valid && <p className="px-4 pb-3 text-sm text-red-600">Geçerli bir tarih aralığı seçin.</p>}
       </Card>
       <ErrorBox error={downloadError ?? state.error ?? duties.error} />
