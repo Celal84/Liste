@@ -26,7 +26,7 @@ export function useLiveSync(): void {
     const sync = useSync.getState().set;
 
     async function checkAuth() {
-      const store = readStore();
+      const store = readStore('app');
       const poll = await store.pollHead(config.authBranch, authEtag);
       if (!poll.changed || !poll.sha) return;
       authEtag = poll.etag;

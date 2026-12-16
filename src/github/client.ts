@@ -28,9 +28,13 @@ export interface GitHubResponse<T> {
 type Method = 'GET' | 'POST' | 'PATCH';
 
 export class GitHubClient {
+  readonly owner: string;
+  readonly repo: string;
   private readonly doFetch: typeof fetch;
 
   constructor(private readonly opts: GitHubClientOptions) {
+    this.owner = opts.owner;
+    this.repo = opts.repo;
     this.doFetch = opts.fetch ?? ((...args) => fetch(...args));
   }
 

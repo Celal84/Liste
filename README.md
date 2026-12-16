@@ -13,11 +13,12 @@ veritabanı ya da barındırma ücreti yoktur.
 | Parça | Nerede |
 |---|---|
 | Uygulama (HTML/JS) | GitHub Pages; `main` dalından otomatik derlenir |
-| Kayıtlar (şoförler, sıra, görevler, izinler, işlem geçmişi) | Aynı depodaki `veri` dalında JSON dosyaları. Her işlem bir commit'tir; GitHub'da tam geçmişi görünür. |
+| Kod | Bu depo (herkese açık olabilir) |
+| Kayıtlar (şoförler, sıra, görevler, izinler, işlem geçmişi) | **Ayrı, özel** `<depo>-veri` deposunun `veri` dalında JSON dosyaları (ör. `Celal84/Liste-veri`). Her işlem bir commit'tir; GitHub'da tam geçmişi görünür. |
 | Kullanıcılar | `public/auth.json`: kullanıcı başına şifreyle **şifrelenmiş** kayıt. Dosyada açık kullanıcı adı, şifre ya da anahtar bulunmaz. |
 | GitHub'a erişim | İki ince ayarlı erişim anahtarı (okuma / yazma). Anahtarlar yalnızca şifreli olarak saklanır; izleyicilerin kaydında yazma anahtarı hiç yoktur. |
 
-**Aynı anda işlem güvenliği:** Her kayıt, `veri` dalının son hâline göre hazırlanır ve dal
+**Aynı anda işlem güvenliği:** Her kayıt, kayıt deposundaki `veri` dalının son hâline göre hazırlanır ve dal
 yalnızca "ileri sarma" ile güncellenir. Arada başka biri yazdıysa işlem yeni hâle göre
 yeniden denenir. İki yönetici aynı anda "Görev Ver"e basarsa yalnızca biri kaydedilir;
 diğerine "Sıra değişti" uyarısı çıkar ve ekranı güncellenir.
@@ -28,18 +29,23 @@ diğerine "Sıra değişti" uyarısı çıkar ve ekranı güncellenir.
 
 1. **Bu değişikliği `main` dalına alın** (pull request'i birleştirin).
 2. **GitHub Pages'i açın:** depo → *Settings* → *Pages* → *Source*: **GitHub Actions**.
-   Depo özel (private) olabilir; GitHub Pro hesabında Pages özel depodan yayınlanabilir,
-   site adresi ise herkese açıktır (giriş şifreyle korunur).
-3. **İki erişim anahtarı oluşturun:** <https://github.com/settings/personal-access-tokens/new>
-   - *Repository access*: **Only select repositories** → yalnızca bu depo
+   Kod deposu herkese açık ya da özel olabilir; site adresi her durumda herkese açıktır
+   (giriş şifreyle korunur).
+3. **Özel kayıt deposunu oluşturun:** adı kod deposunun adı + `-veri` olmalı
+   (ör. `Liste-veri`), görünürlüğü **Private**, *Add a README file* işaretli.
+   Başka bir ad kullanacaksanız Pages iş akışına `VITE_DATA_REPO: sahip/ad` ekleyin.
+4. **İki erişim anahtarı oluşturun:** <https://github.com/settings/personal-access-tokens/new>
+   - *Resource owner*: deponun sahibi
+   - *Repository access*: **Only select repositories** → kod deposu **ve** kayıt deposu (ikisi birden)
    - Okuma anahtarı → *Permissions* → *Contents*: **Read-only**
    - Yazma anahtarı → *Permissions* → *Contents*: **Read and write**
    - Geçerlilik süresini ihtiyacınıza göre seçin (ör. 1 yıl). Süre dolunca *Ayarlar → GitHub Erişim Anahtarları*'ndan yenilersiniz.
    - Anahtarları kimseyle paylaşmayın; yalnızca uygulamanın kurulum ekranına girin.
-4. **Siteyi açın** (`https://<kullanıcı>.github.io/<depo>/`). İlk açılışta **kurulum ekranı**
+5. **Siteyi açın** (`https://<kullanıcı>.github.io/<depo>/`). İlk açılışta **kurulum ekranı**
    gelir: iki anahtarı, kendi yönetici kullanıcı adınızı/şifrenizi ve isterseniz şoför
-   listesini girin. Kurulum `veri` dalını ve `public/auth.json` dosyasını oluşturur.
-5. Site 1–2 dakika içinde yeniden yayınlanır; sonra *Ayarlar → Kullanıcılar*'dan diğer
+   listesini girin. Kurulum kayıt deposunda `veri` dalını, kod deposunda `public/auth.json`
+   dosyasını oluşturur.
+6. Site 1–2 dakika içinde yeniden yayınlanır; sonra *Ayarlar → Kullanıcılar*'dan diğer
    yöneticileri ve izleyicileri ekleyin ve her birine kullanıcı adı ile şifresini iletin.
 
 ## Kullanım
@@ -60,6 +66,9 @@ diğerine "Sıra değişti" uyarısı çıkar ve ekranı güncellenir.
   Değişiklik olmayan yoklamalar GitHub'ın saatlik istek sınırından düşmez.
 - **Kullanıcı değişiklikleri 1–2 dakikada etkinleşir:** kullanıcı ekleme/kaldırma ve şifre
   değişikliği sitenin yeniden yayınlanmasını gerektirir.
+- **Kayıtlar yalnızca özel depoda durur.** Kod deposu herkese açık olsa da şoför bilgileri,
+  izin/rapor kayıtları ve görev geçmişi orada bulunmaz; onları yalnızca anahtarı olanlar
+  (yani uygulamaya giriş yapanlar) okuyabilir.
 - **Güvenlik şifre gücüne bağlıdır.** `auth.json` herkese açık bir adreste durur; içindeki
   kayıtlar güçlü bir anahtar türetme (PBKDF2, 600.000 tur) ile şifrelenmiştir, ama kısa
   şifreler yine de tahmin edilebilir. Şifreler en az 12 karakter olmalıdır; uzun ve

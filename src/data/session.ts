@@ -30,14 +30,30 @@ export const useSession = create<SessionState>()(
 
 export const useIsAdmin = () => useSession((s) => s.session?.role === 'ADMIN');
 
+/** 'data': kayıt deposu (özel). 'app': uygulama deposu (kullanıcı dosyası burada). */
+export type Target = 'data' | 'app';
+
 const stores = new Map<string, GitStore>();
-export function storeFor(token: string): GitStore {
-  let store = stores.get(token);
+export function storeFor(token: string, target: Target = 'data'): GitStore {
+  const key = `${target}:${token}`;
+  let store = stores.get(key);
   if (!store) {
-    store = new GitStore(new GitHubClient({ apiUrl: config.apiUrl, owner: config.owner, repo: config.repo, token }));
-    stores.set(token, store);
+    const [owner, repo] = target === 'data' ? [config.dataOwner, config.dataRepo] : [config.owner, config.repo];
+    store = new GitStore(new GitHubClient({ apiUrl: config.apiUrl, owner, repo, token }));
+    stores.set(key, store);
   }
   return store;
+}
+
+/** Yeni anahtarların iki depoya da eriştiğini denetler. */
+export async function checkTokens(readToken: string, writeToken: string): Promise<void> {
+  const label = (t: string, which: string) => (err: unknown) => {
+    throw new DomainError(`${which}_TOKEN`, `${t}: ${err instanceof Error ? err.message : String(err)}`);
+  };
+  for (const target of ['app', 'data'] as const) {
+    await storeFor(readToken, target).checkAccess().catch(label('Okuma anahtarı', 'READ'));
+    await storeFor(writeToken, target).checkAccess().catch(label('Yazma anahtarı', 'WRITE'));
+  }
 }
 
 function current(): Session {
@@ -46,12 +62,12 @@ function current(): Session {
   return s;
 }
 
-export const readStore = () => storeFor(current().readToken);
+export const readStore = (target: Target = 'data') => storeFor(current().readToken, target);
 
-export function writeStore(): GitStore {
+export function writeStore(target: Target = 'data'): GitStore {
   const s = current();
   if (!s.writeToken) throw new DomainError('FORBIDDEN', 'Bu işlem için yönetici olmalısınız.');
-  return storeFor(s.writeToken);
+  return storeFor(s.writeToken, target);
 }
 
 export const actor = (): Actor => {

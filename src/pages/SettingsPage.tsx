@@ -269,10 +269,10 @@ function ConnectionCard() {
     <Card>
       <h2 className="border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900">Bağlantı</h2>
       <dl className="grid gap-x-4 gap-y-1.5 p-4 text-sm sm:grid-cols-[auto_1fr]">
-        <dt className="text-slate-500">Depo</dt>
+        <dt className="text-slate-500">Kayıt deposu</dt>
         <dd>
-          <a className="text-brand-600 underline" href={`https://github.com/${config.owner}/${config.repo}/commits/${config.dataBranch}`} target="_blank" rel="noreferrer">
-            {config.owner}/{config.repo}
+          <a className="text-brand-600 underline" href={`https://github.com/${config.dataOwner}/${config.dataRepo}/commits/${config.dataBranch}`} target="_blank" rel="noreferrer">
+            {config.dataOwner}/{config.dataRepo}
           </a>{' '}
           · kayıt dalı <code className="rounded bg-slate-100 px-1 text-xs">{config.dataBranch}</code>
         </dd>

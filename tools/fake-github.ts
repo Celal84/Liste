@@ -5,7 +5,7 @@
 //   okuma/yazma anahtarı ayrımı (401 / 403).
 import { createHash } from 'node:crypto';
 
-type Access = 'read' | 'write';
+type Access = 'read' | 'write' | 'none';
 
 interface Commit {
   tree: string;
@@ -98,12 +98,14 @@ export class FakeGitHub {
 
     const [pathname = '', query = ''] = req.url.split('?');
     const prefix = `/repos/${this.owner}/${this.repo}`;
-    if (!pathname.startsWith(prefix)) return fail(404, 'Not Found');
+    if (pathname !== prefix && !pathname.startsWith(`${prefix}/`)) return fail(404, 'Not Found');
     const path = pathname.slice(prefix.length);
 
     const auth = req.headers['authorization'] ?? '';
     const access = this.tokens[auth.replace(/^(Bearer|token)\s+/i, '')];
     if (!access) return fail(401, 'Bad credentials');
+    // Geçerli ama bu depoyu kapsamayan anahtar: GitHub özel depoyu "yok" gösterir.
+    if (access === 'none') return fail(404, 'Not Found');
     const write = req.method !== 'GET';
     if (write && access !== 'write') return fail(403, 'Resource not accessible by personal access token');
     this.calls.push(`${req.method} ${path.replace(/[0-9a-f]{40}/g, ':sha').replace(/heads\/[^/]+$/, 'heads/:b')}`);
@@ -173,6 +175,13 @@ export class FakeGitHub {
       return json(201, { ref: body.ref, object: { sha: body.sha } });
     }
     return fail(404, 'Not Found');
+  }
+
+  /** Bu isteğin yolu bu depoya mı ait? */
+  owns(url: string): boolean {
+    const prefix = `/repos/${this.owner}/${this.repo}`;
+    const pathname = url.split('?')[0] ?? '';
+    return pathname === prefix || pathname.startsWith(`${prefix}/`);
   }
 
   /** Uygulamaya verilecek fetch: apiUrl ile başlayan istekleri bu taklide yönlendirir. */

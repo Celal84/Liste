@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { config } from '../config';
 import * as authApi from '../data/auth';
 import * as svc from '../data/service';
-import { actor, readStore, refreshHead, storeFor, useSession, useSync, writeStore } from '../data/session';
+import { actor, checkTokens, readStore, refreshHead, storeFor, useSession, useSync, writeStore } from '../data/session';
 import { DomainError, STATE_PATH, type AuditEntry, type AuditFile, type Driver, type Duty, type DutyFile, type LeaveType, type Role, type State } from '../domain/model';
 import { rotationView } from '../domain/views';
 import type { TxResult } from '../github/store';
@@ -110,7 +110,7 @@ export const useCancelLeave = () => useWrite((ctx, id: number) => svc.cancelLeav
 // --- kullanıcılar (ana daldaki public/auth.json) ---
 
 async function loadAuth(): Promise<authApi.AuthFile> {
-  const store = readStore();
+  const store = readStore('app');
   const head = await store.getHead(config.authBranch);
   const auth = head ? await store.readJson<authApi.AuthFile>(head, config.authPath) : null;
   if (!auth) throw new DomainError('NOT_SETUP', 'Kullanıcı dosyası bulunamadı.');
@@ -147,27 +147,24 @@ const userInfo = (u: authApi.UserInfo) => ({ username: u.username, fullName: u.f
 export const useCreateUser = () =>
   useUserWrite(async (s, i: { username: string; fullName: string; password: string; role: Role }) => ({
     action: 'USER_CREATE',
-    info: userInfo(await authApi.addUser(writeStore(), s, i)),
+    info: userInfo(await authApi.addUser(writeStore('app'), s, i)),
   }));
 export const useUpdateUser = () =>
   useUserWrite(async (s, { id, ...i }: { id: string; fullName: string; role: Role; password: string }) => ({
     action: 'USER_UPDATE',
-    info: userInfo(await authApi.updateUser(writeStore(), s, id, i)),
+    info: userInfo(await authApi.updateUser(writeStore('app'), s, id, i)),
   }));
 export const useRemoveUser = () =>
-  useUserWrite(async (s, id: string) => ({ action: 'USER_REMOVE', info: userInfo(await authApi.removeUser(writeStore(), s, id)) }));
+  useUserWrite(async (s, id: string) => ({ action: 'USER_REMOVE', info: userInfo(await authApi.removeUser(writeStore('app'), s, id)) }));
 export const useChangePassword = () =>
   useUserWrite(async (s, i: { currentPassword: string; newPassword: string }) => ({
     action: 'USER_PASSWORD_CHANGE',
-    session: await authApi.changeOwnPassword(writeStore(), s, i.currentPassword, i.newPassword),
+    session: await authApi.changeOwnPassword(writeStore('app'), s, i.currentPassword, i.newPassword),
   }));
 export const useRotateTokens = () =>
   useUserWrite(async (s, i: { readToken: string; writeToken: string }) => {
-    const read = storeFor(i.readToken.trim());
-    const write = storeFor(i.writeToken.trim());
-    await read.checkAccess();
-    await write.checkAccess();
-    return { action: 'TOKENS_ROTATE', session: await authApi.rotateTokens(write, s, i) };
+    await checkTokens(i.readToken.trim(), i.writeToken.trim());
+    return { action: 'TOKENS_ROTATE', session: await authApi.rotateTokens(storeFor(i.writeToken.trim(), 'app'), s, i) };
   });
 
 /** Şoförler, halkadaki sıraya göre. */

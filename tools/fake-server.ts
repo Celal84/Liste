@@ -19,12 +19,15 @@ const TYPES: Record<string, string> = {
 };
 
 export function startFakeServer(port = Number(process.env.PORT ?? 4010), root = join(process.cwd(), 'dist')) {
-  const gh = new FakeGitHub('Celal84', 'Liste', {
+  const tokens = {
     'oku-anahtari': 'read',
     'yaz-anahtari': 'write',
     'oku-anahtari-2': 'read',
     'yaz-anahtari-2': 'write',
-  });
+  } as const;
+  // Uygulama deposu (kod + public/auth.json) ve özel kayıt deposu.
+  const gh = new FakeGitHub('Celal84', 'Liste', { ...tokens });
+  const data = new FakeGitHub('Celal84', 'Liste-veri', { ...tokens });
   const cors = {
     'access-control-allow-origin': '*',
     'access-control-allow-headers': 'authorization, content-type, if-none-match, accept, x-github-api-version',
@@ -40,7 +43,8 @@ export function startFakeServer(port = Number(process.env.PORT ?? 4010), root = 
       for await (const c of req) chunks.push(c as Buffer);
       const headers: Record<string, string | undefined> = {};
       for (const [k, v] of Object.entries(req.headers)) headers[k] = Array.isArray(v) ? v[0] : v;
-      const r = gh.handle({ method: req.method ?? 'GET', url: url.slice(PREFIX.length), headers, body: Buffer.concat(chunks).toString('utf8') || undefined });
+      const repo = data.owns(url.slice(PREFIX.length)) ? data : gh;
+      const r = repo.handle({ method: req.method ?? 'GET', url: url.slice(PREFIX.length), headers, body: Buffer.concat(chunks).toString('utf8') || undefined });
       res.writeHead(r.status, { ...r.headers, ...cors });
       return void res.end(r.status === 304 ? undefined : r.body);
     }
@@ -61,9 +65,9 @@ export function startFakeServer(port = Number(process.env.PORT ?? 4010), root = 
     }
   });
 
-  return new Promise<{ gh: FakeGitHub; close: () => Promise<void>; url: string }>((resolve) =>
+  return new Promise<{ gh: FakeGitHub; data: FakeGitHub; close: () => Promise<void>; url: string }>((resolve) =>
     server.listen(port, () =>
-      resolve({ gh, url: `http://localhost:${port}`, close: () => new Promise<void>((r) => server.close(() => r())) }),
+      resolve({ gh, data, url: `http://localhost:${port}`, close: () => new Promise<void>((r) => server.close(() => r())) }),
     ),
   );
 }

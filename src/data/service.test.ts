@@ -3,7 +3,7 @@ import { config } from '../config';
 import { auditPath, STATE_PATH, type AuditFile, type Duty, type DutyFile, type State } from '../domain/model';
 import { buildReport, rotationView } from '../domain/views';
 import { addDays, istanbulDate, istanbulMonth, istanbulYear } from '../lib/time';
-import { ADMIN, setupData } from '../test/helpers';
+import { ADMIN, fakeRepo, setupData } from '../test/helpers';
 import * as svc from './service';
 import type { GitStore } from '../github/store';
 
@@ -278,5 +278,17 @@ describe('geçmiş ve raporlar', () => {
     expect(entries.map((e) => e.action)).toEqual(['SETUP', 'LEAVE_CREATE']);
     expect(entries[1]).toMatchObject({ user: ADMIN, after: { driverName: 'Ali', type: 'LEAVE' } });
     expect(Date.parse(entries[1]!.at)).not.toBeNaN();
+  });
+});
+
+describe('erişim denetimi', () => {
+  it('depoyu göremeyen anahtar için yol gösteren bir hata verir', async () => {
+    const { storeFor, read } = fakeRepo();
+    await expect(read.checkAccess()).resolves.toBeUndefined();
+    await expect(storeFor('baska-depo-anahtari').checkAccess()).rejects.toMatchObject({
+      code: 'NO_REPO_ACCESS',
+      message: expect.stringContaining('Only select repositories'),
+    });
+    await expect(storeFor('gecersiz').checkAccess()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
   });
 });
