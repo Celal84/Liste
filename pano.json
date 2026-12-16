@@ -1,8 +1,8 @@
 {
   "surum": 1,
-  "veriSurumu": "b84881af41435c60632b2e32061e510e6779355e",
-  "guncellendi": "2026-12-16T19:59:13.374Z",
-  "siradakiId": 2,
+  "veriSurumu": "07e2c3ef98036995c0994359eb7719c6195582ce",
+  "guncellendi": "2026-12-16T20:56:41.874Z",
+  "siradakiId": 3,
   "soforler": [
     {
       "id": 1,
@@ -21,5 +21,13 @@
     }
   ],
   "izinler": [],
-  "sonGorevler": []
+  "gorevde": [
+    2
+  ],
+  "sonGorevler": [
+    {
+      "ad": "Talat ATAY",
+      "zaman": "2026-12-16T20:56:38.125Z"
+    }
+  ]
 }
