@@ -1,13 +1,14 @@
-# Arayüzü GitHub Pages'e yayınlar.
-# Ön koşullar:
-#   1. Settings → Pages → Source: "GitHub Actions"
-#   2. Settings → Secrets and variables → Actions → Variables → API_URL
-#      (API sunucusunun adresi, ör. https://sira-api.example.com)
+# Uygulamayı GitHub Pages'e yayınlar.
+# Ön koşul: Settings → Pages → Source: "GitHub Actions"
+#
+# main dalına yapılan her gönderimde çalışır. Uygulama içinden kullanıcı eklendiğinde
+# ya da şifre değiştiğinde public/auth.json main dalına yazılır ve site bu iş akışıyla
+# yeniden yayınlanır (genellikle 1–2 dakika). Görev/izin kayıtları "veri" dalına yazıldığı
+# için yeniden yayın gerektirmez.
 name: GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ['frontend/**', '.github/workflows/pages.yml', 'package-lock.json']
   workflow_dispatch:
 
 permissions:
@@ -32,12 +33,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build -w frontend
+      - run: npm run build
         env:
-          VITE_API_URL: ${{ vars.API_URL }}
+          VITE_REPO: ${{ github.repository }}
+          VITE_AUTH_BRANCH: ${{ github.event.repository.default_branch }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: frontend/dist
+          path: dist
       - id: deployment
         uses: actions/deploy-pages@v4
