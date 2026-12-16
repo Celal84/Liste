@@ -109,6 +109,7 @@ export const useCancelDuty = () => useWrite((ctx, i: { id: number; assignedAt: s
 export const useCreateLeave = () =>
   useWrite((ctx, i: { driverId: number; type: LeaveType; startDate: string; endDate: string; note?: string }) => svc.createLeave(ctx, i));
 export const useCancelLeave = () => useWrite((ctx, id: number) => svc.cancelLeave(ctx, id));
+export const useResetHistory = () => useWrite((ctx, i: { confirm: string }) => svc.resetHistory(ctx, i));
 
 // --- kullanıcılar (ana daldaki public/auth.json) ---
 

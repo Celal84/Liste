@@ -5,7 +5,7 @@ import { LIMITS, PASSWORD_MIN, type UserInfo } from '../data/auth';
 import { useIsAdmin, useSession, useSync } from '../data/session';
 import { ROLE_LABEL } from '../domain/labels';
 import type { Role } from '../domain/model';
-import { useChangePassword, useCreateUser, useRemoveUser, useRotateTokens, useUpdateUser, useUsers } from '../hooks/queries';
+import { useResetHistory, useChangePassword, useCreateUser, useRemoveUser, useRotateTokens, useUpdateUser, useUsers } from '../hooks/queries';
 import { formatDateTime } from '../lib/time';
 
 const PUBLISH_NOTE = 'Değişiklik sitenin yeniden yayınlanmasından sonra (genellikle 1–2 dakika) giriş ekranında geçerli olur.';
@@ -23,6 +23,11 @@ export function SettingsPage() {
         </Section>
       ) : (
         <ViewerPasswordNote />
+      )}
+      {isAdmin && (
+        <Section title="İstatistikleri sıfırla" subtitle="Görev geçmişini ve sayaçları temizler">
+          <ResetHistory />
+        </Section>
       )}
       <Section title="Gelişmiş" subtitle="GitHub anahtarları ve bağlantı durumu">
         <div className="space-y-4">
@@ -46,6 +51,68 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
       </summary>
       <div className="border-t border-slate-200 p-4">{children}</div>
     </details>
+  );
+}
+
+function ResetHistory() {
+  const reset = useResetHistory();
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState('');
+  const [done, setDone] = useState<string | null>(null);
+  const close = () => {
+    setOpen(false);
+    setConfirm('');
+    reset.reset();
+  };
+  return (
+    <div className="space-y-3 text-sm text-slate-600">
+      <p>
+        <strong className="text-slate-900">Silinir:</strong> tüm görev kayıtları, işlem kayıtları ve bitmiş izinler. Raporlardaki sayılar sıfırdan başlar.
+      </p>
+      <p>
+        <strong className="text-slate-900">Korunur:</strong> şoförler ve sıradaki şoför, süren/ileri tarihli izinler, kullanıcılar, şifreler ve GitHub ayarları.
+      </p>
+      {done && <p className="text-emerald-700">{done}</p>}
+      <Button variant="danger" onClick={() => setOpen(true)}>
+        Geçmişi Sıfırla
+      </Button>
+      {open && (
+        <Modal
+          title="Geçmişi Sıfırla"
+          onClose={close}
+          footer={
+            <>
+              <Button variant="secondary" onClick={close}>
+                Vazgeç
+              </Button>
+              <Button
+                variant="danger"
+                disabled={reset.isPending || confirm.trim().toLocaleUpperCase('tr-TR') !== 'SIFIRLA'}
+                onClick={() =>
+                  reset.mutate(
+                    { confirm },
+                    {
+                      onSuccess: (r) => {
+                        setDone(`Geçmiş sıfırlandı: ${r.duties} görev ve ${r.leaves} eski izin kaydı temizlendi.`);
+                        close();
+                      },
+                    },
+                  )
+                }
+              >
+                {reset.isPending ? 'Sıfırlanıyor…' : 'Kalıcı Olarak Sıfırla'}
+              </Button>
+            </>
+          }
+        >
+          <p className="text-sm text-slate-600">Bu işlem tüm görev geçmişini ve istatistikleri temizler. Şoförler, sıra ve kullanıcılar etkilenmez.</p>
+          <Field label="Onaylamak için SIFIRLA yazın">
+            <input className="input" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" autoFocus />
+          </Field>
+          <ErrorBox error={reset.error} />
+        </Modal>
+      )}
+    </div>
   );
 }
 
