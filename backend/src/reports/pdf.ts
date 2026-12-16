@@ -137,6 +137,8 @@ export function reportToPdf(report: Report, generatedAt: Date = new Date()): Pro
     const range = doc.bufferedPageRange();
     for (let i = 0; i < range.count; i++) {
       doc.switchToPage(range.start + i);
+      // Alt kenar boşluğuna yazarken pdfkit yeni sayfa açmasın.
+      doc.page.margins.bottom = 0;
       doc.font('regular').fontSize(8).fillColor('#64748b');
       doc.text(`Sayfa ${i + 1} / ${range.count}`, MARGIN, doc.page.height - MARGIN - 8, {
         width: doc.page.width - MARGIN * 2,

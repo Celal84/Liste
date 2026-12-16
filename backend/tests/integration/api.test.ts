@@ -326,6 +326,8 @@ describe('geçmiş ve raporlar', () => {
     const body = pdf.body as Buffer;
     expect(body.subarray(0, 5).toString()).toBe('%PDF-');
     expect(body.includes('DejaVuSans')).toBe(true); // font gömülü
+    // Kısa rapor tek sayfadır (sayfa numarası fazladan boş sayfa açmamalı).
+    expect(body.toString('latin1').match(/\/Type \/Page\b/g)).toHaveLength(1);
   });
 
   it('audit log kim, ne zaman, ne yaptı bilgisini tutar', async () => {
