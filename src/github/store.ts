@@ -161,7 +161,7 @@ export class GitStore {
           404,
           'NO_REPO_ACCESS',
           `Bu anahtar ${this.gh.owner}/${this.gh.repo} deposunu göremiyor. GitHub'da anahtarı düzenleyip "Repository access" bölümünde ` +
-            `"Only select repositories" seçin ve listeden ${this.gh.repo} deposunu işaretleyin. ` +
+            `"Only select repositories" seçin ve listeden ${this.gh.repo} deposunu işaretleyin (anahtar iki depoyu da kapsamalı). ` +
             `("Public repositories" seçeneği özel depoyu kapsamaz.) "Resource owner" olarak da ${this.gh.owner} seçili olmalı.`,
         );
       }

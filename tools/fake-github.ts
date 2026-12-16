@@ -98,7 +98,7 @@ export class FakeGitHub {
 
     const [pathname = '', query = ''] = req.url.split('?');
     const prefix = `/repos/${this.owner}/${this.repo}`;
-    if (!pathname.startsWith(prefix)) return fail(404, 'Not Found');
+    if (pathname !== prefix && !pathname.startsWith(`${prefix}/`)) return fail(404, 'Not Found');
     const path = pathname.slice(prefix.length);
 
     const auth = req.headers['authorization'] ?? '';
@@ -175,6 +175,13 @@ export class FakeGitHub {
       return json(201, { ref: body.ref, object: { sha: body.sha } });
     }
     return fail(404, 'Not Found');
+  }
+
+  /** Bu isteğin yolu bu depoya mı ait? */
+  owns(url: string): boolean {
+    const prefix = `/repos/${this.owner}/${this.repo}`;
+    const pathname = url.split('?')[0] ?? '';
+    return pathname === prefix || pathname.startsWith(`${prefix}/`);
   }
 
   /** Uygulamaya verilecek fetch: apiUrl ile başlayan istekleri bu taklide yönlendirir. */

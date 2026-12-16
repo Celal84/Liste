@@ -4,7 +4,7 @@ import { Button, ErrorBox, Field, Loading } from '../components/ui';
 import { config } from '../config';
 import { createAuthFile, fetchPublishedAuth, PASSWORD_MIN, unlock, type AuthFile } from '../data/auth';
 import { initializeData } from '../data/service';
-import { refreshHead, storeFor, useSession } from '../data/session';
+import { checkTokens, refreshHead, storeFor, useSession } from '../data/session';
 import { DomainError } from '../domain/model';
 
 export function LoginPage() {
@@ -106,17 +106,12 @@ function SetupForm() {
     setError(null);
     try {
       if (password !== repeat) throw new DomainError('MISMATCH', 'Şifreler aynı değil.');
-      const read = storeFor(readToken.trim());
-      const write = storeFor(writeToken.trim());
       setStep('Erişim anahtarları denetleniyor…');
-      await read.checkAccess().catch((err) => {
-        throw new DomainError('READ_TOKEN', `Okuma anahtarı: ${err instanceof Error ? err.message : err}`);
-      });
-      await write.checkAccess().catch((err) => {
-        throw new DomainError('WRITE_TOKEN', `Yazma anahtarı: ${err instanceof Error ? err.message : err}`);
-      });
-      const mainHead = await write.getHead(config.authBranch);
-      if (mainHead && (await write.readJson(mainHead, config.authPath))) {
+      await checkTokens(readToken.trim(), writeToken.trim());
+      const app = storeFor(writeToken.trim(), 'app');
+      const data = storeFor(writeToken.trim(), 'data');
+      const mainHead = await app.getHead(config.authBranch);
+      if (mainHead && (await app.readJson(mainHead, config.authPath))) {
         throw new DomainError('ALREADY_SETUP', 'Kurulum zaten yapılmış. Site birkaç dakika içinde güncellenince giriş ekranı açılacak.');
       }
 
@@ -124,12 +119,12 @@ function SetupForm() {
       const { auth, session } = await createAuthFile({ readToken, writeToken, admin: { username, fullName, password } });
 
       setStep('Kayıt dalı oluşturuluyor…');
-      if (!(await write.getHead(config.dataBranch))) {
-        await initializeData(write, { username: session.username, fullName: session.fullName }, drivers.split('\n'));
+      if (!(await data.getHead(config.dataBranch))) {
+        await initializeData(data, { username: session.username, fullName: session.fullName }, drivers.split('\n'));
       }
 
       setStep('Kullanıcı dosyası yayınlanıyor…');
-      await write.transact(config.authBranch, async (tx) => {
+      await app.transact(config.authBranch, async (tx) => {
         tx.setMessage('Kurulum: kullanıcı dosyası');
         tx.write(config.authPath, auth);
       });
@@ -148,14 +143,15 @@ function SetupForm() {
         <Title subtitle="İlk kurulum" />
         <div className="space-y-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
           <p>
-            GitHub’da <strong>{config.owner}/{config.repo}</strong> deposu için iki erişim anahtarı (fine-grained token) oluşturun:{' '}
+            GitHub’da iki erişim anahtarı (fine-grained token) oluşturun. Kayıtlar özel <strong>{config.dataOwner}/{config.dataRepo}</strong>{' '}
+            deposunda, kullanıcı dosyası <strong>{config.owner}/{config.repo}</strong> deposunda tutulur:{' '}
             <a className="font-medium text-brand-600 underline" href={TOKEN_URL} target="_blank" rel="noreferrer">
               yeni anahtar oluştur
             </a>
           </p>
           <ol className="list-decimal space-y-1 pl-5">
             <li>
-              <strong>Repository access:</strong> Only select repositories → <strong>{config.repo}</strong>
+              <strong>Repository access:</strong> Only select repositories → <strong>{config.repo}</strong> ve <strong>{config.dataRepo}</strong> (ikisi birden)
             </li>
             <li>
               <strong>Okuma anahtarı:</strong> Permissions → Contents: <strong>Read-only</strong>

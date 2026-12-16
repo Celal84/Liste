@@ -43,9 +43,10 @@ try {
   await admin.getByLabel('Şoförler (isteğe bağlı)').fill('Ahmet Yılmaz\nMehmet Öztürk\nAli Kaya');
   await admin.getByRole('button', { name: 'Kurulumu Tamamla' }).click();
   await admin.getByTestId('current-driver').filter({ hasText: 'Ahmet Yılmaz' }).waitFor({ timeout: 60_000 });
+  if (!server.data.readFile('veri', 'durum.json') || server.gh.refs.has('veri')) throw new Error('Kayıtlar özel depoya yazılmadı');
   const authText = server.gh.readFile('main', 'public/auth.json')!;
   if (authText.includes('yaz-anahtari') || authText.includes('celal')) throw new Error('auth.json içinde açık bilgi var');
-  check('kurulum yapıldı, yayınlanan auth.json içinde açık anahtar/kullanıcı adı yok');
+  check('kurulum yapıldı, kayıtlar özel depoda; yayınlanan auth.json içinde açık anahtar/kullanıcı adı yok');
 
   // 2) İzleyici ekle
   await admin.getByRole('link', { name: 'Ayarlar' }).click();
@@ -95,7 +96,7 @@ try {
   ]);
   await admin.waitForTimeout(1500);
   const year = new Date().getFullYear();
-  const duties = JSON.parse(server.gh.readFile('veri', `gorevler/${year}.json`)!) as { duties: unknown[] };
+  const duties = JSON.parse(server.data.readFile('veri', `gorevler/${year}.json`)!) as { duties: unknown[] };
   if (duties.duties.length !== 2) throw new Error(`Çakışmada ${duties.duties.length} görev oluştu (2 bekleniyordu)`);
   const conflictShown = (await admin.getByText('Sıra değişti:', { exact: false }).count()) + (await admin2.getByText('Sıra değişti:', { exact: false }).count());
   if (conflictShown !== 1) throw new Error('Çakışma uyarısı tek sekmede görünmedi');
@@ -175,7 +176,7 @@ try {
   await p.screenshot({ path: `${OUT}/ana-ekran-telefon.png`, fullPage: true });
   check('ekran görüntüleri alındı');
 
-  console.log(`\nUçtan uca deneme başarılı: ${server.gh.commits.size} commit, ${((Date.now() - t0) / 1000).toFixed(1)} sn`);
+  console.log(`\nUçtan uca deneme başarılı: ${server.gh.commits.size + server.data.commits.size} commit, ${((Date.now() - t0) / 1000).toFixed(1)} sn`);
 } catch (e) {
   console.error(`\n✗ Başarısız (son geçen adım: ${step || '—'})`, e);
   process.exitCode = 1;
