@@ -1,0 +1,45 @@
+# Uygulamayı GitHub Pages'e yayınlar.
+# Ön koşul: Settings → Pages → Source: "GitHub Actions"
+#
+# main dalına yapılan her gönderimde çalışır. Uygulama içinden kullanıcı eklendiğinde
+# ya da şifre değiştiğinde public/auth.json main dalına yazılır ve site bu iş akışıyla
+# yeniden yayınlanır (genellikle 1–2 dakika). Görev/izin kayıtları "veri" dalına yazıldığı
+# için yeniden yayın gerektirmez.
+name: GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_REPO: ${{ github.repository }}
+          VITE_AUTH_BRANCH: ${{ github.event.repository.default_branch }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
