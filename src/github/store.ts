@@ -151,7 +151,21 @@ export class GitStore {
   }
 
   /** Anahtarın depoyu okuyabildiğini doğrular. */
+  /** Anahtarın depoyu görebildiğini denetler. GitHub, göremediği özel depo için 404 döndürür. */
   async checkAccess(): Promise<void> {
-    await this.gh.request('GET', '');
+    try {
+      await this.gh.request('GET', '');
+    } catch (e) {
+      if (e instanceof GitHubError && e.code === 'NOT_FOUND') {
+        throw new GitHubError(
+          404,
+          'NO_REPO_ACCESS',
+          `Bu anahtar ${this.gh.owner}/${this.gh.repo} deposunu göremiyor. GitHub'da anahtarı düzenleyip "Repository access" bölümünde ` +
+            `"Only select repositories" seçin ve listeden ${this.gh.repo} deposunu işaretleyin. ` +
+            `("Public repositories" seçeneği özel depoyu kapsamaz.) "Resource owner" olarak da ${this.gh.owner} seçili olmalı.`,
+        );
+      }
+      throw e;
+    }
   }
 }

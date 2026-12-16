@@ -5,7 +5,7 @@
 //   okuma/yazma anahtarı ayrımı (401 / 403).
 import { createHash } from 'node:crypto';
 
-type Access = 'read' | 'write';
+type Access = 'read' | 'write' | 'none';
 
 interface Commit {
   tree: string;
@@ -104,6 +104,8 @@ export class FakeGitHub {
     const auth = req.headers['authorization'] ?? '';
     const access = this.tokens[auth.replace(/^(Bearer|token)\s+/i, '')];
     if (!access) return fail(401, 'Bad credentials');
+    // Geçerli ama bu depoyu kapsamayan anahtar: GitHub özel depoyu "yok" gösterir.
+    if (access === 'none') return fail(404, 'Not Found');
     const write = req.method !== 'GET';
     if (write && access !== 'write') return fail(403, 'Resource not accessible by personal access token');
     this.calls.push(`${req.method} ${path.replace(/[0-9a-f]{40}/g, ':sha').replace(/heads\/[^/]+$/, 'heads/:b')}`);
