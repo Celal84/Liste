@@ -30,7 +30,6 @@ export function HomePage() {
               <div className="mt-2 break-words text-4xl font-bold leading-tight sm:text-6xl" data-testid="current-driver">
                 {current.driver.fullName}
               </div>
-              {current.driver.code && <div className="mt-2 text-sm text-brand-100">Sicil No: {current.driver.code}</div>}
               {waiting[0] && <div className="mt-4 text-sm text-brand-100">Ondan sonra: {waiting[0].driver.fullName}</div>}
             </>
           ) : (
@@ -79,7 +78,6 @@ export function HomePage() {
                   {d.status === 'CANCELLED' && <Badge tone="red">{DUTY_STATUS_LABEL.CANCELLED}</Badge>}
                   {formatDateTime(d.assignedAt)}
                 </span>
-                {d.note && <span className="w-full text-xs text-slate-500">{d.note}</span>}
               </li>
             ))}
           </ul>
@@ -130,13 +128,12 @@ function QueueRow({ item, position }: { item: QueueItem; position: number }) {
 function AssignModal({ current, onClose, onDone }: { current: QueueItem; onClose: () => void; onDone: (name: string) => void }) {
   const me = useSession((s) => s.session);
   const assign = useAssignDuty();
-  const [note, setNote] = useState('');
   const [by, setBy] = useState('');
   const [showBy, setShowBy] = useState(false);
 
   const submit = () =>
     assign.mutate(
-      { expectedDriverId: current.driver.id, note, assignedByName: by },
+      { expectedDriverId: current.driver.id, assignedByName: by },
       { onSuccess: (duty) => onDone(duty.driverName) },
     );
 
@@ -158,9 +155,6 @@ function AssignModal({ current, onClose, onDone }: { current: QueueItem; onClose
       <p className="text-sm text-slate-600">
         Görev <strong className="text-slate-900">{current.driver.fullName}</strong> adına kaydedilecek ve sıra bir sonraki şoföre geçecek.
       </p>
-      <Field label="Not (isteğe bağlı)">
-        <textarea className="input" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Örn. Havalimanı transferi" />
-      </Field>
       {showBy ? (
         <Field label="Görevi veren" hint={`Boş bırakılırsa kaydı giren kişi görünür: ${me?.fullName ?? ''}`}>
           <input className="input" maxLength={100} value={by} onChange={(e) => setBy(e.target.value)} autoFocus />

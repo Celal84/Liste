@@ -100,8 +100,6 @@ export const useSetCurrent = () => useWrite((ctx, i: { driverId: number; reason:
 
 export interface DriverInput {
   fullName: string;
-  phone: string;
-  code: string;
 }
 export const useCreateDriver = () => useWrite((ctx, i: DriverInput) => svc.createDriver(ctx, i));
 export const useUpdateDriver = () =>

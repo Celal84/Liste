@@ -22,7 +22,6 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
     () => (valid && state.data && duties.data ? buildReport(state.data.drivers, duties.data, state.data.leaves, filter) : null),
     [valid, state.data, duties.data, filter],
   );
-  const codes = useMemo(() => new Map([...drivers].map(([id, d]) => [id, d.code])), [drivers]);
 
   async function download(kind: 'csv' | 'pdf') {
     if (!report) return;
@@ -31,7 +30,7 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
     const name = `gorev-raporu_${filter.from}_${filter.to}.${kind}`;
     try {
       if (kind === 'csv') {
-        saveBlob(new Blob([reportToCsv(report, codes)], { type: 'text/csv;charset=utf-8' }), name);
+        saveBlob(new Blob([reportToCsv(report)], { type: 'text/csv;charset=utf-8' }), name);
       } else {
         // PDF modülü ve fontlar yalnızca gerektiğinde yüklenir.
         const [{ reportToPdf }, regular, bold] = await Promise.all([
@@ -39,7 +38,7 @@ export function ReportsPage({ embedded = false }: { embedded?: boolean }) {
           fetchBase64('fonts/DejaVuSans.ttf'),
           fetchBase64('fonts/DejaVuSans-Bold.ttf'),
         ]);
-        saveBlob(new Blob([reportToPdf(report, { regular, bold }, { driverCodes: codes })], { type: 'application/pdf' }), name);
+        saveBlob(new Blob([reportToPdf(report, { regular, bold })], { type: 'application/pdf' }), name);
       }
     } catch (e) {
       setDownloadError(e);

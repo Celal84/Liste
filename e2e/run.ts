@@ -77,7 +77,6 @@ try {
   // 4) Görev ver → izleyicide eşitlenme
   await admin.getByRole('link', { name: 'Ana Ekran' }).click();
   await admin.getByRole('button', { name: 'Görev Ver' }).click();
-  await admin.getByRole('dialog').getByLabel('Not (isteğe bağlı)').fill('Havalimanı transferi');
   await admin.getByRole('button', { name: 'Görevi Kaydet' }).click();
   await admin.getByTestId('current-driver').filter({ hasText: 'Mehmet Öztürk' }).waitFor();
   const syncStart = Date.now();
