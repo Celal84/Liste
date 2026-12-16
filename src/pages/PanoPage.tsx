@@ -84,7 +84,7 @@ export function PanoPage() {
             </button>
             <Link
               to="/"
-              className="rounded-lg border border-white/30 px-3 py-1.5 text-xs font-medium hover:bg-white/10"
+              className="whitespace-nowrap rounded-lg border border-white/30 px-2.5 py-1.5 text-xs font-medium hover:bg-white/10"
             >
               Yönetici girişi
             </Link>
