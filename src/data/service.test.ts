@@ -447,3 +447,20 @@ describe('görevden dönüş', () => {
     expect((await state(ctx.store)).rotation.onDuty ?? []).toEqual([]);
   });
 });
+
+describe('sıfırlama ve görevdeki şoför', () => {
+  it('sıfırlama görevdekileri sıraya döndürür; kaydı silinmiş görev yine tamamlanabilir', async () => {
+    const { ctx } = await setupData(['Ali', 'Burak']);
+    const v = rotationView(await state(ctx.store), today);
+    const ali = (await svc.assignDuty(ctx, { expectedDriverId: v.current!.driver.id })).result;
+    // eski sürümün bıraktığı durum: görev dosyası boş, şoför hâlâ görevde
+    const yearPath = `gorevler/${istanbulYear(ali.assignedAt)}.json`;
+    await ctx.store.transact('veri', async (tx) => { tx.write(yearPath, { duties: [] }); tx.setMessage('x'); });
+    await svc.completeDuty(ctx, { id: ali.id, assignedAt: ali.assignedAt });
+    expect((await state(ctx.store)).rotation.onDuty ?? []).toEqual([]);
+    const b = rotationView(await state(ctx.store), today).current!;
+    await svc.assignDuty(ctx, { expectedDriverId: b.driver.id });
+    await svc.resetHistory(ctx, { confirm: 'SIFIRLA' });
+    expect((await state(ctx.store)).rotation.onDuty ?? []).toEqual([]);
+  });
+});

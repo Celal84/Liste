@@ -390,35 +390,36 @@ export async function completeDuty(ctx: Ctx, input: { id: number; assignedAt: st
     const path = dutyPath(istanbulYear(input.assignedAt));
     const file = await tx.read<DutyFile>(path);
     const duty = file?.duties.find((d) => d.id === input.id);
-    if (!file || !duty) throw new DomainError('NOT_FOUND', 'Görev kaydı bulunamadı.');
-    if (duty.status !== 'ACTIVE') {
+    // Görev kaydı silinmiş olabilir (ör. geçmiş sıfırlandı): şoför yine de görevden çıkarılır.
+    const entry = (await loadState(tx)).rotation.onDuty?.find((x) => x.dutyId === input.id);
+    if (!duty && !entry) throw new DomainError('NOT_FOUND', 'Görev kaydı bulunamadı.');
+    if (duty && duty.status !== 'ACTIVE') {
       throw new DomainError('NOT_ACTIVE', duty.status === 'CANCELLED' ? 'Bu görev iptal edilmiş.' : 'Bu görev zaten tamamlanmış.');
     }
-    Object.assign(duty, {
-      status: 'COMPLETED',
-      completedAt: now.toISOString(),
-      completedBy: ctx.actor,
-    });
-    tx.write(path, file);
-
-    const state = (await releaseFromDuty(tx, duty.id)) ?? (await loadState(tx));
+    if (file && duty) {
+      Object.assign(duty, { status: 'COMPLETED', completedAt: now.toISOString(), completedBy: ctx.actor });
+      tx.write(path, file);
+    }
+    const driverId = duty?.driverId ?? entry!.driverId;
+    const state = (await releaseFromDuty(tx, input.id)) ?? (await loadState(tx));
+    const driverName = duty?.driverName ?? state.drivers.find((d) => d.id === driverId)?.fullName ?? '';
     const today = istanbulDate(now);
     const away = unavailableIds(state, today);
     const current = findCurrent(state.drivers, state.rotation.currentDriverId, away);
     const skipped = new Set([...away, ...state.drivers.filter((d) => !d.active).map((d) => d.id)]);
-    const order = moveToQueueEnd(state.drivers, duty.driverId, current?.id ?? state.rotation.currentDriverId, skipped);
+    const order = moveToQueueEnd(state.drivers, driverId, current?.id ?? state.rotation.currentDriverId, skipped);
     for (const d of state.drivers) d.orderIndex = order.get(d.id) ?? d.orderIndex;
     // Sırada başka kimse yoksa (herkes görevde/izinde idi) dönen şoför sıradaki olur.
-    if (!current) state.rotation.currentDriverId = duty.driverId;
+    if (!current) state.rotation.currentDriverId = driverId;
     tx.write(STATE_PATH, state);
     await audit(tx, ctx, now, {
       action: 'DUTY_COMPLETE',
       entity: 'Duty',
-      entityId: duty.id,
-      after: { driverId: duty.driverId, driverName: duty.driverName },
+      entityId: input.id,
+      after: { driverId, driverName },
     });
-    tx.setMessage(`Görev tamamlandı: ${duty.driverName}`);
-    return duty;
+    tx.setMessage(`Görev tamamlandı: ${driverName}`);
+    return { id: input.id, driverId, driverName };
   });
 }
 
@@ -534,6 +535,8 @@ export async function resetHistory(ctx: Ctx, input: { confirm: string }) {
     for (const path of await tx.list('islemler/')) tx.write(path, { entries: [] } satisfies AuditFile);
     const leavesBefore = state.leaves.length;
     state.leaves = state.leaves.filter((l) => l.status === 'ACTIVE' && l.endDate >= today);
+    // Görev kayıtları silindiği için görevdeki şoförler de sıraya döner.
+    state.rotation.onDuty = [];
     tx.write(STATE_PATH, state);
     await audit(tx, ctx, now, {
       action: 'HISTORY_RESET',
